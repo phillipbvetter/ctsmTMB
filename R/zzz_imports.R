@@ -1,11 +1,6 @@
 #' @importFrom utils head tail
-# #' @importFrom stats pnorm acf as.formula cov2cor density lag na.pass nlminb pacf pnorm pt var qchisq frequency fft spec.taper
 #' @importFrom Matrix expm chol
-#' @import ggplot2
-#' @import R6
-#' @import stats
-#' @import graphics
-# #' @import Rcpp #necessary to avoid cran note/warning?
-# #' @rawNamespace import(Rcpp, except=LdFlags)
-# #' @rawNamespace import(RcppEigen, except=c(fastLmPure, fastLm))
+#' @importFrom R6 R6Class
+#' @importFrom stats acf cov dnorm fft frequency na.pass nlminb optim pacf pnorm printCoefmat pt qchisq spec.taper
+#' @importFrom ggplot2 aes aes_string after_stat coord_cartesian element_text geom_contour geom_histogram geom_hline geom_line geom_linerange geom_point geom_ribbon geom_vline ggplot is_theme labs scale_color_continuous scale_color_manual scale_fill_manual scale_x_continuous scale_y_continuous stat_qq stat_qq_line theme theme_minimal
 NULL
