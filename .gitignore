@@ -31,3 +31,4 @@ CLAUDE.md
 .Rdata
 *.code-workspace
 Rplots.pdf
+/docs/
