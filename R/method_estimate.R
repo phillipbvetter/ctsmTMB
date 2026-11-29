@@ -38,8 +38,8 @@ getMakeADFuns <- function(){
     ukf = MakeADFun_UKF,
     ukf.cpp = MakeADFun_UKF_TMB,
     laplace = MakeADFun_Laplace,
-    laplace.thygesen = MakeADFun_Laplace_thygesen,
-    ukf.knudsen = MakeADFun_UKF2
+    laplace.thygesen = MakeADFun_Laplace_thygesen
+    # ukf.knudsen = MakeADFun_UKF2
   )
   return(x)
 }
