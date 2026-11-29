@@ -146,10 +146,11 @@ MakeADFun_LKF = function(self, private)
   # Settings
   configure_ad_tape("RTMB", self, private)
   setup <- lkf.setup(self, private)
-  list2env(setup$data, envir=environment())
-  list2env(setup$settings, envir=environment())
-  list2env(setup$advanced.settings, envir=environment())
-  list2env(setup$algorithms, envir=environment())
+  dims <- setup$dims
+  data <- setup$data
+  settings <- setup$settings
+  advanced.settings <- setup$advanced.settings
+  algorithms <- setup$algorithms
   funs <- private$model$state.space.funs
 
   # likelihood function --------------------------------
@@ -167,43 +168,43 @@ MakeADFun_LKF = function(self, private)
     nll <- 0
 
     # Cast initial state and inputs to AD
-    x <- RTMB::AD(x)
-    P <- RTMB::AD(P)
-    if (force.ad.on.input) U <- RTMB::AD(U)
+    data$x <- RTMB::AD(data$x)
+    data$P <- RTMB::AD(data$P)
+    if (advanced.settings$force.ad.on.input) data$U <- RTMB::AD(data$U)
 
     # Construct matrix exponentials for exact linear solution
-    mats <- construct.matrix.exponentials(funs, setup$dims,x,p,U[1,],dt,first.order.hold)
+    mats <- construct.matrix.exponentials(funs, dims, data$x, p, data$U[1,], data$dt, settings$first.order.hold)
 
     # We now compute input term for all time indices
-    BU <- mats$Bhat %*% t(U_aug) # Zero Order Hold
-    if (first.order.hold) {
-      BU <- BU + mats$B1hat %*% t(dU_aug)
+    BU <- mats$Bhat %*% t(data$U_aug) # Zero Order Hold
+    if (settings$first.order.hold) {
+      BU <- BU + mats$B1hat %*% t(data$dU_aug)
     }
     BU <- t(BU)
 
     # Estimate initial conditions as stationary solution with first input
     # This estimate is, as with the user provided initial state, assumed to be
     # the prior mean and covariance x_{0 | -1} and P_{0 | -1}
-    if (any(estimate.initial.state)) {
-      get.cov <- estimate.initial.state[2]
-      sol <- stationary.solver(p,U[1,],get.cov=get.cov,get.mean=estimate.initial.state[1],x0=x)
-      x <- sol[,1]
-      if(get.cov) P <- sol[,-1, drop=FALSE]
+    if (any(settings$estimate.initial.state)) {
+      get.cov <- settings$estimate.initial.state[2]
+      sol <- algorithms$stationary.solver(p,data$U[1,],get.cov=get.cov,get.mean=settings$estimate.initial.state[1],x0=data$x)
+      data$x <- sol[,1]
+      if(get.cov) data$P <- sol[,-1, drop=FALSE]
     }
 
     # First data update
-    post <- data.update(x,P,p,U[1,],Y[1,])
-    x <- post$x
-    P <- post$P
+    post <- algorithms$data.update(data$x,data$P,p,data$U[1,],data$Y[1,])
+    data$x <- post$x
+    data$P <- post$P
     nll <- nll + post$nll
 
-    for(i in seq_len(nrow(Y)-1)){
+    for(i in seq_len(nrow(data$Y)-1)){
       ###### time update #######
-      sol <- time.update(x,P,BU[i,],mats$Ahat,mats$Vhat)
-      x <- sol$x; P <- sol$P
+      sol <- algorithms$time.update(data$x,data$P,BU[i,],mats$Ahat,mats$Vhat)
+      data$x <- sol$x; data$P <- sol$P
       ######## data update ########
-      post <- data.update(x,P,p,U[i+1,],Y[i+1,])
-      x <- post$x; P <- post$P
+      post <- algorithms$data.update(data$x,data$P,p,data$U[i+1,],data$Y[i+1,])
+      data$x <- post$x; data$P <- post$P
       nll <- nll + post$nll
     }
 

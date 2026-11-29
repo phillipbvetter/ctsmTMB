@@ -120,11 +120,11 @@ MakeADFun_Laplace <- function(self, private)
   # Settings
   configure_ad_tape("RTMB", self, private)
   setup <- laplace.setup(self, private)
-  list2env(setup$data, envir=environment())
-  list2env(setup$dims, envir=environment())
-  list2env(setup$settings, envir=environment())
-  list2env(setup$advanced.settings, envir=environment())
-  list2env(setup$algorithms, envir=environment())
+  dims <- setup$dims
+  data <- setup$data
+  settings <- setup$settings
+  advanced.settings <- setup$advanced.settings
+  algorithms <- setup$algorithms
 
   # likelihood function --------------------------------------
   laplace.nll = function(p_fixed_and_random){
@@ -136,42 +136,42 @@ MakeADFun_Laplace <- function(self, private)
 
     # Convert random effects list to matrix
 
-    X <- do.call(cbind, p_fixed_and_random[(n.pars+1):length(p_fixed_and_random)])
+    X <- do.call(cbind, p_fixed_and_random[(dims$n.pars+1):length(p_fixed_and_random)])
     # Convert fixed effects list to vector
-    p <- do.call(c, p_fixed_and_random[1:n.pars])
+    p <- do.call(c, p_fixed_and_random[1:dims$n.pars])
     # Set likelihood to zero
     nll <- 0
 
     # Cast initial state and inputs to AD
     # (NOTE: Doesnt appear to be necessary here - we leave this option in case of issues)
-    if(force.ad.on.input) {
-      x <- RTMB::AD(x)
-      P <- RTMB::AD(P)
-      U <- RTMB::AD(U)
+    if(advanced.settings$force.ad.on.input) {
+      data$x <- RTMB::AD(data$x)
+      data$P <- RTMB::AD(data$P)
+      data$U <- RTMB::AD(data$U)
     }
 
     # Estimate initial conditions as stationary solution with first input
     # This estimate is, as with the user provided initial state, assumed to be
     # the prior mean and covariance x_{0 | -1} and P_{0 | -1}
-    if (any(estimate.initial.state)) {
-      get.cov <- estimate.initial.state[2]
-      sol <- stationary.solver(p, U[1,], get.cov=get.cov, get.mean=estimate.initial.state[1], x0=x)
-      x <- sol[,1]
-      if(get.cov) P <- sol[,-1, drop=FALSE]
+    if (any(settings$estimate.initial.state)) {
+      get.cov <- settings$estimate.initial.state[2]
+      sol <- algorithms$stationary.solver(p, data$U[1,], get.cov=get.cov, get.mean=settings$estimate.initial.state[1], x0=data$x)
+      data$x <- sol[,1]
+      if(get.cov) data$P <- sol[,-1, drop=FALSE]
     }
 
     # prior contribution
-    nll <- nll - RTMB::dmvnorm(X[1,] - x, Sigma=P, log=TRUE)
-    for(i in 1:(nrow(Y)-1)) {
+    nll <- nll - RTMB::dmvnorm(X[1,] - data$x, Sigma=data$P, log=TRUE)
+    for(i in 1:(nrow(data$Y)-1)) {
       # time update
-      X0 <- X[nsteps.cumsum[i]:nsteps.cumsum[i+1] + 1, , drop=FALSE]
-      nll0 <- time.update(X0, p, U[i,], dU[i,], nsteps[i], dts[i])
+      X0 <- X[data$nsteps.cumsum[i]:data$nsteps.cumsum[i+1] + 1, , drop=FALSE]
+      nll0 <- algorithms$time.update(X0, p, data$U[i,], data$dU[i,], data$nsteps[i], data$dts[i])
       nll <- nll + nll0
     }
     # data update
     # Y = RTMB::OBS(Y)
-    for(i in K){
-      nll0 <- data.update(X[nsteps.cumsum[i]+1,,drop=FALSE],p,U[i,],Y0[i,],M[i,])
+    for(i in data$K){
+      nll0 <- algorithms$data.update(X[data$nsteps.cumsum[i]+1,,drop=FALSE],p,data$U[i,],data$Y0[i,],data$M[i,])
       nll <- nll + nll0
     }
 

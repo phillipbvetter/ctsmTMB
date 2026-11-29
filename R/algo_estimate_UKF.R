@@ -420,18 +420,18 @@ MakeADFun_UKF = function(self, private) {
   # Settings
   configure_ad_tape("RTMB", self, private)
   setup <- ukf.setup(self, private)
-  list2env(setup$data, envir=environment())
-  list2env(setup$settings, envir=environment())
-  list2env(setup$advanced.settings, envir=environment())
-  list2env(setup$algorithms, envir=environment())
+  data <- setup$data
+  settings <- setup$settings
+  advanced.settings <- setup$advanced.settings
+  algorithms <- setup$algorithms
 
   # Sample sigma-points from mean and sqrt-covariance
   # [x, x, ..., x] + sqrt(c) [0, chol(P), -chol(P)]
   create.sigmaPoints <- function(x, sqrtP){
-    xs <- rep(x, n.sigmapoints)
-    dim(xs) <- c(n.states, n.sigmapoints)
-    z <- sqrt_c * c(RTMB::AD(numeric(n.states)), sqrtP, -sqrtP)
-    dim(z) <- c(n.states, n.sigmapoints)
+    xs <- rep(x, settings$n.sigmapoints)
+    dim(xs) <- c(settings$n.states, settings$n.sigmapoints)
+    z <- settings$sqrt_c * c(RTMB::AD(numeric(settings$n.states)), sqrtP, -sqrtP)
+    dim(z) <- c(settings$n.states, settings$n.sigmapoints)
     xs + z
   }
 
@@ -450,42 +450,42 @@ MakeADFun_UKF = function(self, private) {
     nll <- 0
 
     # Cast initial state and inputs to AD
-    x <- RTMB::AD(x)
-    P <- RTMB::AD(P)
-    if (force.ad.on.input) U <- RTMB::AD(U)
+    data$x <- RTMB::AD(data$x)
+    data$P <- RTMB::AD(data$P)
+    if (advanced.settings$force.ad.on.input) data$U <- RTMB::AD(data$U)
 
-    epsI0 <- 1e-8 * diag(n.states)
+    epsI0 <- 1e-8 * diag(settings$n.states)
 
     # Estimate initial conditions as stationary solution with first input
     # This estimate is, as with the user provided initial state, assumed to be
     # the prior mean and covariance x_{0 | -1} and P_{0 | -1}
-    if (any(estimate.initial.state)) {
-      get.cov <- estimate.initial.state[2]
-      sol <- stationary.solver(p,U[1,],get.cov=get.cov,get.mean=estimate.initial.state[1],x0=x)
-      x <- sol[,1]
-      if(get.cov) P <- sol[,-1, drop=FALSE]
+    if (any(settings$estimate.initial.state)) {
+      get.cov <- settings$estimate.initial.state[2]
+      sol <- algorithms$stationary.solver(p,data$U[1,],get.cov=get.cov,get.mean=settings$estimate.initial.state[1],x0=data$x)
+      data$x <- sol[,1]
+      if(get.cov) data$P <- sol[,-1, drop=FALSE]
     }
 
     # First data update
-    sqrtP <- t(Matrix::chol(P + epsI0))
-    X <- create.sigmaPoints(x, sqrtP)
-    post <- data.update(x,P,X,p,U[1,],Y[1,])
-    x <- post$x
-    P <- post$P
+    sqrtP <- t(Matrix::chol(data$P + epsI0))
+    X <- create.sigmaPoints(data$x, sqrtP)
+    post <- algorithms$data.update(data$x,data$P,X,p,data$U[1,],data$Y[1,])
+    data$x <- post$x
+    data$P <- post$P
     nll <- nll + post$nll
 
-    for(i in seq_len(nrow(Y)-1)){
+    for(i in seq_len(nrow(data$Y)-1)){
       ###### time update #######
-      sqrtP <- t(Matrix::chol(P + epsI0))
-      X <- create.sigmaPoints(x, sqrtP)
-      sol <- time.update(X, sqrtP, p, U[i,], dU[i,], ode.number.of.steps[i], ode.stepsizes[i])
+      sqrtP <- t(Matrix::chol(data$P + epsI0))
+      X <- create.sigmaPoints(data$x, sqrtP)
+      sol <- algorithms$time.update(X, sqrtP, p, data$U[i,], data$dU[i,], data$ode.number.of.steps[i], data$ode.stepsizes[i])
       X <- sol$X
-      x <- X[,1]
-      P <- sol$sqrtP %*% t(sol$sqrtP)
+      data$x <- X[,1]
+      data$P <- sol$sqrtP %*% t(sol$sqrtP)
       ######## data update ########
-      post <- data.update(x,P,X,p,U[i+1,],Y[i+1,])
-      x <- post$x
-      P <- post$P
+      post <- algorithms$data.update(data$x,data$P,X,p,data$U[i+1,],data$Y[i+1,])
+      data$x <- post$x
+      data$P <- post$P
       nll <- nll + post$nll
     }
 

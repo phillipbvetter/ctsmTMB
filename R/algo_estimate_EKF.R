@@ -332,10 +332,10 @@ MakeADFun_EKF = function(self, private) {
   # Settings
   configure_ad_tape("RTMB", self, private)
   setup <- ekf.setup(self, private)
-  list2env(setup$data, envir=environment())
-  list2env(setup$settings, envir=environment())
-  list2env(setup$advanced.settings, envir=environment())
-  list2env(setup$algorithms, envir=environment())
+  data <- setup$data
+  settings <- setup$settings
+  advanced.settings <- setup$advanced.settings
+  algorithms <- setup$algorithms
 
   # report.post <- list(mean=vector("list",length=nrow(Y)),cov=vector("list",length=nrow(Y)))
   # report.prior <- list(mean=vector("list",length=nrow(Y)),cov=vector("list",length=nrow(Y)))
@@ -355,39 +355,39 @@ MakeADFun_EKF = function(self, private) {
     nll <- 0
 
     # Cast initial state and inputs to AD
-    x <- RTMB::AD(x)
-    P <- RTMB::AD(P)
-    if (force.ad.on.input) U <- RTMB::AD(U)
+    data$x <- RTMB::AD(data$x)
+    data$P <- RTMB::AD(data$P)
+    if (advanced.settings$force.ad.on.input) data$U <- RTMB::AD(data$U)
 
     # Estimate initial conditions as stationary solution with first input
     # This estimate is, as with the user provided initial state, assumed to be
     # the prior mean and covariance x_{0 | -1} and P_{0 | -1}
-    # report.prior$mean[[1]] <- x
-    # report.prior$cov[[1]] <- P
-    if (any(estimate.initial.state)) {
-      get.cov <- estimate.initial.state[2]
-      sol <- stationary.solver(p,U[1,],get.cov=get.cov,get.mean=estimate.initial.state[1],x0=x)
-      x <- sol[,1]
-      if(get.cov) P <- sol[,-1, drop=FALSE]
+    # report.prior$mean[[1]] <- data$x
+    # report.prior$cov[[1]] <- data$P
+    if (any(settings$estimate.initial.state)) {
+      get.cov <- settings$estimate.initial.state[2]
+      sol <- algorithms$stationary.solver(p,data$U[1,],get.cov=get.cov,get.mean=settings$estimate.initial.state[1],x0=data$x)
+      data$x <- sol[,1]
+      if(get.cov) data$P <- sol[,-1, drop=FALSE]
     }
-    # report.post$mean[[1]] <- x
-    # report.post$cov[[1]] <- P
+    # report.post$mean[[1]] <- data$x
+    # report.post$cov[[1]] <- data$P
 
     # First data update
-    post <- data.update(x,P,p,U[1,],Y[1,])
-    x <- post$x
-    P <- post$P
+    post <- algorithms$data.update(data$x,data$P,p,data$U[1,],data$Y[1,])
+    data$x <- post$x
+    data$P <- post$P
     nll <- nll + post$nll
 
-    for(i in seq_len(nrow(Y)-1)){
+    for(i in seq_len(nrow(data$Y)-1)){
       ###### time update #######
-      sol <- time.update(x,P,p,U[i,],dU[i,],ode.number.of.steps[i],ode.stepsizes[i])
-      x <- sol$x; P <- sol$P
-      # report.prior$mean[[i+1]] <- x
-      # report.prior$cov[[i+1]] <- P
+      sol <- algorithms$time.update(data$x,data$P,p,data$U[i,],data$dU[i,],data$ode.number.of.steps[i],data$ode.stepsizes[i])
+      data$x <- sol$x; data$P <- sol$P
+      # report.prior$mean[[i+1]] <- data$x
+      # report.prior$cov[[i+1]] <- data$P
       ######## data update ########
-      post <- data.update(x,P,p,U[i+1,],Y[i+1,])
-      x <- post$x; P <- post$P
+      post <- algorithms$data.update(data$x,data$P,p,data$U[i+1,],data$Y[i+1,])
+      data$x <- post$x; data$P <- post$P
       nll <- nll + post$nll
       # report.post$mean[[i+1]] <- x
       # report.post$cov[[i+1]] <- P
