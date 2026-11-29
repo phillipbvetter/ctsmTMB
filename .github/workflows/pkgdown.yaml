@@ -3,6 +3,15 @@ name: pkgdown
 on:
   push:
     branches: [main]
+    paths:
+      - 'R/**'
+      - 'man/**'
+      - 'vignettes/**'
+      - 'pkgdown/**'
+      - 'DESCRIPTION'
+      - 'NAMESPACE'
+      - 'README.Rmd'
+      - '.github/workflows/pkgdown.yaml'
   workflow_dispatch:
 
 permissions:
