@@ -45,8 +45,6 @@ perform_estimation = function(self, private) {
   if(private$dims$free.pars==0)
     stop("Estimation aborted - there are no (fixed effects) parameters in the model.")
 
-  # if(!private$algo.settings$silent)
-  #   message("Minimizing the negative log-likelihood...")
   if(!private$algo.settings$silent)
     message("Estimating...")
 
