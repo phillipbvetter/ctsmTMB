@@ -33,12 +33,8 @@ ctsmTMB = R6::R6Class(
     #' Initialize private fields
     initialize = function() {
 
-      # modelname, directory and path (directory+name)
+      # modelname
       private$modelname = "ctsmTMB_model"
-      private$cppfile.directory = normalizePath(file.path(getwd(),"ctsmTMB_cppfiles"), mustWork=FALSE, winslash = "/")
-      private$cppfile.path = NULL
-      private$cppfile.path.with.method = NULL
-      private$modelname.with.method = NULL
 
       # estimation, prediction or simulation?
       private$procedure = NULL
@@ -48,7 +44,15 @@ ctsmTMB = R6::R6Class(
       private$nll = NULL
 
       # fields for AD rebuilding
-      private$rebuild = list(model = TRUE, ad = TRUE, data = TRUE, ode.timestep=TRUE, sim.timestep=TRUE)
+      private$rebuild = list(
+        model = TRUE, 
+        ad = TRUE, 
+        data = TRUE, 
+        ode.timestep=TRUE, 
+        sim.timestep=TRUE
+      )
+      
+      # field of storing data from the previous call
       private$old.data = list()
 
       # model fields
@@ -115,7 +119,6 @@ ctsmTMB = R6::R6Class(
         map                         = NULL,
         advanced.settings           = list(forceAD = TRUE,
                                            rtmb.tapeconfig = NULL,
-                                           tmb.tapeconfig = NULL,
                                            nllreport=FALSE,
                                            sequential.update=FALSE,
                                            force.ad.on.input=FALSE
@@ -137,7 +140,6 @@ ctsmTMB = R6::R6Class(
         initial.state.fixed         = NULL,
         tmb.initial.state           = NULL,
         iobs                        = NULL,
-        compile                     = FALSE,
         silent                      = FALSE,
         first.order.input.hold      = FALSE
       )
@@ -177,7 +179,6 @@ ctsmTMB = R6::R6Class(
 
       # timers
       private$timers = list(
-        cppbuild        = NA,
         construct_adfun = NA,
         estimation      = NA,
         filtration      = NA,
@@ -730,11 +731,7 @@ ctsmTMB = R6::R6Class(
     ########################################################################
     # SET MODEL NAME
     ########################################################################
-    #' @description Set modelname used to create the C++ file for TMB
-    #'
-    #' When calling \code{TMB::MakeADFun} the (negative log) likelihood function
-    #' is created in the directory specified by the \code{setCppfilesDirectory}
-    #' method with name \code{<modelname>.cpp}
+    #' @description Set the model name
     #'
     #' @param name string defining the model name.
     setModelname = function(name) {
@@ -748,7 +745,6 @@ ctsmTMB = R6::R6Class(
       private$modelname = name
 
       # update path-field
-      # private$cppfile.path <- file.path(private$cppfile.directory, private$modelname)
 
       # return
       return(invisible(self))
@@ -805,12 +801,10 @@ ctsmTMB = R6::R6Class(
     #' some functionalities such as REPORT.
     #' @param nllreport a boolean to disable / enable REPORT quantities out of the likelihood function, such as states and residuals.
     #' @param rtmb.tapeconfig options to be passed to \link[RTMB]{TapeConfig}.
-    #' @param tmb.tapeconfig options to be passed to \link[TMB]{config}.
     #' @param sequential.update use sequential update in EKF
     #' @param force.ad.on.input force-convert input matrix to AD representation.
     setAdvancedSettings = function(force.ad = TRUE,
                                    rtmb.tapeconfig = NULL,
-                                   tmb.tapeconfig = NULL,
                                    nllreport=FALSE,
                                    sequential.update=FALSE,
                                    force.ad.on.input = FALSE
@@ -845,13 +839,7 @@ ctsmTMB = R6::R6Class(
       }
       private$algo.settings$advanced.settings$rtmb.tapeconfig <- rtmb.tapeconfig
 
-      # TapeConfig for TMB models
-      if(!identical(private$algo.settings$advanced.settings$tmb.tapeconfig, tmb.tapeconfig)){
-        private$rebuild$ad <- TRUE
-      }
-      private$algo.settings$advanced.settings$tmb.tapeconfig <- tmb.tapeconfig
-
-      # TapeConfig for TMB models
+      # sequential update
       if(!identical(private$algo.settings$advanced.settings$sequential.update, sequential.update)){
         private$rebuild$ad <- TRUE
       }
@@ -986,7 +974,6 @@ ctsmTMB = R6::R6Class(
     getTimers = function() {
 
       x <- rbind(
-        private$timers$cppbuild,
         private$timers$construct_adfun,
         private$timers$estimation,
         private$timers$filtration,
@@ -1275,7 +1262,6 @@ ctsmTMB = R6::R6Class(
     #' 'Building Model', etc. Default behaviour (FALSE) is to print the messages.
     #' @param trace integer passed to \code{control} which determines number of steps between each print-out
     #' during optimization (use 0 to disable tracing print-outs).
-    #' @param compile boolean for (re)compiling the objective C++ file, used for methods ending with \code{_cpp}.
     #' @param ... additional arguments
     estimate = function(data,
                         method = "ekf",
@@ -1294,7 +1280,6 @@ ctsmTMB = R6::R6Class(
                         unconstrained.optim = FALSE,
                         estimate.initial.state = FALSE,
                         silent = FALSE,
-                        compile = FALSE,
                         ...){
 
       proc <- "estimate"
@@ -1304,7 +1289,6 @@ ctsmTMB = R6::R6Class(
       standard_procedure(args, proc, data, pars, k.ahead=NULL, self, private)
 
       # construct nll AD function
-      compile_cppfile(self, private)
       create_ad_likelihood_fun(self, private)
 
       # estimate
@@ -1388,7 +1372,6 @@ ctsmTMB = R6::R6Class(
     #' the initial state covariance. When the system contains time-varying inputs, the first element is used to find the stationary solution.
     #' @param silent logical value whether or not to suppress printed messages such as 'Checking Data',
     #' 'Building Model', etc. Default behaviour (FALSE) is to print the messages.
-    #' @param compile boolean for (re)compiling the objective C++ file, used for methods ending with \code{_cpp}.
     #' @param ... additional arguments
     #' @return The method retunrns a list which includes function handles for the likelihood function.
     #' \describe{
@@ -1408,7 +1391,6 @@ ctsmTMB = R6::R6Class(
                           initial.state = self$getInitialState(),
                           estimate.initial.state = FALSE,
                           silent = FALSE,
-                          compile = FALSE,
                           ...){
 
       proc <- "likelihood"
@@ -1418,7 +1400,6 @@ ctsmTMB = R6::R6Class(
       standard_procedure(args, proc, data, pars, k.ahead=NULL, self, private)
 
       # construct nll AD function
-      compile_cppfile(self, private)
       create_ad_likelihood_fun(self, private)
 
       # return
@@ -1712,10 +1693,6 @@ ctsmTMB = R6::R6Class(
 
     # model stats
     modelname = character(0),
-    cppfile.directory = NULL,
-    cppfile.path = character(0),
-    cppfile.path.with.method = NULL,
-    modelname.with.method = NULL,
 
     # estimation, prediction or simulation?
     procedure = NULL,
@@ -1850,23 +1827,6 @@ ctsmTMB = R6::R6Class(
     },
 
     ########################################################################
-    # SET COMPILE
-    ########################################################################
-    set_compile = function(bool) {
-
-      # check logical
-      if (!is.logical(bool)) {
-        stop("You must pass a logical value")
-      }
-
-      # set flag
-      private$algo.settings$compile = bool
-
-      # return
-      return(invisible(self))
-    },
-
-    ########################################################################
     # SET SILENT
     ########################################################################
     set_silence = function(bool) {
@@ -1904,27 +1864,10 @@ ctsmTMB = R6::R6Class(
              - 'laplace' - Laplace Approximation using Random Effects Formulation (X),
              - 'laplace.thygesen' - Stability-Improved Laplace Approximation due to Thygesen (XdB)"
         )
-        # available_methods = c("lkf", "lkf.cpp", "ekf", "ekf.cpp", "ukf", "ukf.cpp", "laplace", "laplace.thygesen")
-        # stop("That method is not available. Please choose one of:
-        #      - 'lkf' - Linear Kalman Filter
-        #      - 'lkf.cpp' - Linear Kalman Filter (TMB w. C++ Compilation)
-        #      - 'ekf' - Extended Kalman Filter
-        #      - 'ekf.cpp' - Extended Kalman Filter (TMB w. C++ Compilation)
-        #      - 'ukf' - Unscented Kalman Filter
-        #      - 'ukf.cpp' - Unscented Kalman Filter (TMB w. C++ Compilation)
-        #      - 'laplace' - Laplace Approximation using Random Effects Formulation (X),
-        #      - 'laplace.thygesen' - Stability-Improved Laplace Approximation due to Thygesen (XdB)"
-        # )
       }
 
       # set flag
       private$algo.settings$method = method
-
-      # set file with method flag
-      private$cppfile.path <- file.path(private$cppfile.directory, private$modelname)
-      method.without.ending <- gsub(".cpp","", method)
-      private$cppfile.path.with.method <- file.path(paste0(private$cppfile.path, sprintf("_%s",method.without.ending)))
-      private$modelname.with.method <- paste0(private$modelname, sprintf("_%s", method.without.ending))
 
       # return
       return(invisible(self))

@@ -30,14 +30,12 @@ set_flags <- function(proc, args, self, private){
   # likelihood
   # ----------------------------------- #
   if (proc == "likelihood") {
-    private$set_compile(args$compile)
     private$set_loss(args$loss, args$loss_c)
   }
 
   # estimate
   # ----------------------------------- #
   if (proc == "estimate") {
-    private$set_compile(args$compile)
     private$set_loss(args$loss, args$loss_c)
     private$set_control(args$control)
     private$use_hessian(args$use.hessian)

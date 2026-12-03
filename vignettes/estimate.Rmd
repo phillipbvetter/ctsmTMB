@@ -206,8 +206,7 @@ model$estimate(
   laplace.residuals = FALSE,
   unconstrained.optim = FALSE,
   estimate.initial.state = FALSE,
-  silent = FALSE,
-  compile = FALSE
+  silent = FALSE
 )
 ```
 
@@ -495,11 +494,6 @@ This integer (default `trace=10`) is passed to the `control` list as its `trace`
 
 ---
 
-### `compile`
-
-This boolean (default `compile=FALSE`) forces a recompilation of the underlying C++ objective function before the estimation is carried out. The C++ functions are otherwise compiled on the first call to a method, and only recompiled if the model equations have changed.
-
----
 
 ### `silent`
 

@@ -1,7 +1,5 @@
 create_ad_likelihood_fun <- function(self, private){
 
-  # TMB::openmp(n=1, autopar=TRUE, DLL=private$modelname.with.method)
-
   # Check for rebuild - exit or continue
   check_for_ad_rebuild(self, private)
   if (!private$rebuild$ad) {
@@ -11,14 +9,11 @@ create_ad_likelihood_fun <- function(self, private){
   if (!private$algo.settings$silent)
     message("Compiling AD graph...")
 
-  # if (private$algo.settings$method == "ukf" && !private$algo.settings$silent)
-  # message("OBS! The UKF implementation may be unstable.")
-
   # Rebuild AD function
-  .List_of_MakeADFuns <- getMakeADFuns()
+  list_of_adfuns <- get_adfun_constructors()
 
   comptime <- system.time({
-    .List_of_MakeADFuns[[private$algo.settings$method]](self, private)
+    list_of_adfuns[[private$algo.settings$method]](self, private)
   }, gcFirst = FALSE)
   private$timers$construct_adfun <- comptime
 
@@ -29,14 +24,11 @@ create_ad_likelihood_fun <- function(self, private){
 }
 
 # List of callable MakeADFun functions for the different methods
-getMakeADFuns <- function(){
+get_adfun_constructors <- function(){
   x <- list(
     ekf = MakeADFun_EKF,
-    ekf.cpp = MakeADFun_EKF_TMB,
     lkf = MakeADFun_LKF,
-    lkf.cpp = MakeADFun_LKF_TMB,
     ukf = MakeADFun_UKF,
-    ukf.cpp = MakeADFun_UKF_TMB,
     laplace = MakeADFun_Laplace,
     laplace.thygesen = MakeADFun_Laplace_thygesen
     # ukf.knudsen = MakeADFun_UKF2
@@ -161,12 +153,12 @@ perform_estimation = function(self, private) {
   }
 
   #
-  # For TMB method: run sdreport
+  # For laplace methods we run sdreport
   if (any(private$algo.settings$method== c("laplace","laplace.thygesen"))) {
     if(!private$algo.settings$silent) message("Calculating standard deviations...")
     # NOTE: The state covariances can be retrived by inverting sdr$jointPrecision
     # but this takes very long time. Should it be an option?
-    private$sdr <- TMB::sdreport(private$nll, getJointPrecision=FALSE)
+    private$sdr <- RTMB::sdreport(private$nll, getJointPrecision=FALSE)
   }
 
   # return
