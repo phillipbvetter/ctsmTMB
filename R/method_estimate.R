@@ -9,14 +9,11 @@ create_ad_likelihood_fun <- function(self, private){
   if (!private$algo.settings$silent)
     message("Compiling AD graph...")
 
-  # if (private$algo.settings$method == "ukf" && !private$algo.settings$silent)
-  # message("OBS! The UKF implementation may be unstable.")
-
   # Rebuild AD function
-  .List_of_MakeADFuns <- getMakeADFuns()
+  list_of_adfuns <- get_adfun_constructors()
 
   comptime <- system.time({
-    .List_of_MakeADFuns[[private$algo.settings$method]](self, private)
+    list_of_adfuns[[private$algo.settings$method]](self, private)
   }, gcFirst = FALSE)
   private$timers$construct_adfun <- comptime
 
@@ -27,7 +24,7 @@ create_ad_likelihood_fun <- function(self, private){
 }
 
 # List of callable MakeADFun functions for the different methods
-getMakeADFuns <- function(){
+get_adfun_constructors <- function(){
   x <- list(
     ekf = MakeADFun_EKF,
     lkf = MakeADFun_LKF,
