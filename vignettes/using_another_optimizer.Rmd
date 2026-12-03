@@ -135,7 +135,6 @@ obj$likelihood(data,
                initial.state = self$getInitialState(),
                estimate.initial.state = FALSE,
                silent = FALSE,
-               compile = FALSE,
                ...)
 ```
 

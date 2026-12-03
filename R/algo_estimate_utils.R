@@ -413,46 +413,5 @@ configure_ad_tape <- function(context, self, private){
     }
   }
 
-  if(context=="TMB"){
-    tmb.config.names <- c(
-      "trace.atomic",
-      "trace.optimize",
-      "nthreads",
-      "trace.parallel",
-      "tmbad.atomic_sparse_log_determinant",
-      "tmbad_deterministic_hash",
-      "tape.parallel",
-      "optimize.parallel",
-      "autopar",
-      "optimize.instantly",
-      "debug.getListElement",
-      "tmbad.sparse_hessian_compress"
-    )
-    if (is.null(private$algo.settings$advanced.settings$tmb.tapeconfig)) {
-      # Default settings
-      x <- list(
-        trace.atomic = 1,
-        trace.optimize = 1,
-        nthreads = 1,
-        trace.parallel = 1,
-        tmbad.atomic_sparse_log_determinant = 1,
-        tmbad_deterministic_hash = 1,
-        tape.parallel = 1,
-        optimize.parallel = 0,
-        autopar = 0,
-        optimize.instantly = 1,
-        debug.getListElement = 0,
-        tmbad.sparse_hessian_compress = 0
-      )
-      do.call(TMB::config, c(x, list(DLL=private$modelname.with.method)))
-    } else {
-      # User-provided settings
-      x <- as.list(private$algo.settings$advanced.settings$tmb.tapeconfig)
-      arg.names <- tmb.config.names[tmb.config.names %in% names(x)]
-      x <- x[arg.names]
-      do.call(TMB::config, c(x, list(DLL=private$modelname.with.method)))
-    }
-  }
-
   return(invisible(self))
 }

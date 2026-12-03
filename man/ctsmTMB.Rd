@@ -348,11 +348,7 @@ is currently supported
 \if{html}{\out{<a id="method-ctsmTMB-setModelname"></a>}}
 \if{latex}{\out{\hypertarget{method-ctsmTMB-setModelname}{}}}
 \subsection{\code{ctsmTMB$setModelname()}}{
-  Set modelname used to create the C++ file for TMB
-
-When calling \code{TMB::MakeADFun} the (negative log) likelihood function
-is created in the directory specified by the \code{setCppfilesDirectory}
-method with name \code{<modelname>.cpp}
+  Set the model name
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ctsmTMB$setModelname(name)}
@@ -405,7 +401,6 @@ with \code{mean} and \code{covariance} as provided.
     \preformatted{ctsmTMB$setAdvancedSettings(
   force.ad = TRUE,
   rtmb.tapeconfig = NULL,
-  tmb.tapeconfig = NULL,
   nllreport = FALSE,
   sequential.update = FALSE,
   force.ad.on.input = FALSE
@@ -419,7 +414,6 @@ with \code{mean} and \code{covariance} as provided.
 RTMB::AD(...,force=TRUE) hack which reduces compilation time call to MakeADFun by 20\%. This breaks
 some functionalities such as REPORT.}
       \item{\code{rtmb.tapeconfig}}{options to be passed to \link[RTMB]{TapeConfig}.}
-      \item{\code{tmb.tapeconfig}}{options to be passed to \link[TMB]{config}.}
       \item{\code{nllreport}}{a boolean to disable / enable REPORT quantities out of the likelihood function, such as states and residuals.}
       \item{\code{sequential.update}}{use sequential update in EKF}
       \item{\code{force.ad.on.input}}{force-convert input matrix to AD representation.}
@@ -730,7 +724,6 @@ the initial state covariance. When the system contains time-varying inputs, the 
   unconstrained.optim = FALSE,
   estimate.initial.state = FALSE,
   silent = FALSE,
-  compile = FALSE,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -788,7 +781,6 @@ booleans c(mean, covariance) the first entry controls the initial state mean and
 the initial state covariance. When the system contains time-varying inputs, the first element is used to find the stationary solution.}
       \item{\code{silent}}{logical value whether or not to suppress printed messages such as 'Checking Data',
 'Building Model', etc. Default behaviour (FALSE) is to print the messages.}
-      \item{\code{compile}}{boolean for (re)compiling the objective C++ file, used for methods ending with \code{_cpp}.}
       \item{\code{...}}{additional arguments}
     }
     \if{html}{\out{</div>}}
@@ -819,7 +811,6 @@ have more control of the optimization workflow.
   initial.state = self$getInitialState(),
   estimate.initial.state = FALSE,
   silent = FALSE,
-  compile = FALSE,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -886,7 +877,6 @@ booleans c(mean, covariance) the first entry controls the initial state mean and
 the initial state covariance. When the system contains time-varying inputs, the first element is used to find the stationary solution.}
       \item{\code{silent}}{logical value whether or not to suppress printed messages such as 'Checking Data',
 'Building Model', etc. Default behaviour (FALSE) is to print the messages.}
-      \item{\code{compile}}{boolean for (re)compiling the objective C++ file, used for methods ending with \code{_cpp}.}
       \item{\code{...}}{additional arguments}
     }
     \if{html}{\out{</div>}}

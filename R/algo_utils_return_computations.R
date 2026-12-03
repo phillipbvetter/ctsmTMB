@@ -41,7 +41,7 @@ compute_mle_gradient_and_hessian <- function(self, private){
 
 # function that writes parameter estimates and computes std. errors
 # from either inverting the hessian (kalman filters) or from
-# using TMB::sdreport (laplace)
+# using RTMB::sdreport (laplace)
 compute_mle_parameters_and_std_errors <- function(self, private){
 
   method <- private$algo.settings$method
@@ -97,7 +97,7 @@ calculate_covariance_from_hessian <- function(self, private){
 
     # if the hessian could not be computed, then we may try sdreport instead
     # (sometimes more stable???)
-    private$sdr <- TMB::sdreport(private$nll, getJointPrecision=FALSE)
+    private$sdr <- RTMB::sdreport(private$nll, getJointPrecision=FALSE)
     private$results$fit$cov.fixed <- private$sdr$cov.fixed
     private$results$fit$sd.fixed <- sqrt(diag(private$results$fit$cov.fixed))
 

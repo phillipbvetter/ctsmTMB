@@ -41,7 +41,6 @@ Imports:
     RTMB (>= 1.9),
     stats,
     stringr,
-    TMB (>= 1.9),
     utils
 Suggests:
     knitr,
@@ -50,6 +49,7 @@ Suggests:
 LinkingTo:
     Rcpp,
     RcppEigen,
+    TMB,
     zigg
 VignetteBuilder: 
     knitr
