@@ -1,15 +1,18 @@
+---
+toc-title: Table of contents
+---
 
 <!-- README.md is generated from README.Rmd. -->
 <!-- Logo -->
 
-# ctsmTMB <img src='man/figures/logo.png' align="right" height="150" />
+# ctsmTMB `<img src='man/figures/logo.png' align="right" height="150" />`{=html}
 
 <!-- Badges -->
 
 [![CRAN
-status](https://www.r-pkg.org/badges/version/ctsmTMB)](https://CRAN.R-project.org/package=ctsmTMB)
+status](https://www.r-pkg.org/badges/version/ctsmTMB.png)](https://CRAN.R-project.org/package=ctsmTMB)
 [![R-CMD-check](https://github.com/phillipbvetter/ctsmTMB/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/phillipbvetter/ctsmTMB/actions/workflows/R-CMD-check.yaml)
-[![](https://cranlogs.r-pkg.org/badges/ctsmTMB?color=brightgreen)](https://CRAN.R-project.org/package=ctsmTMB)
+[![](https://cranlogs.r-pkg.org/badges/ctsmTMB?color=brightgreen.png)](https://CRAN.R-project.org/package=ctsmTMB)
 
 <!-- Begin Document -->
 
@@ -23,11 +26,12 @@ package, the intended successor of the *[ctsmr](https://ctsm.info)
 
 The purpose of *ctsmTMB* is to offer a user-friendly tool for inference
 and forecasting in linear and mildly non-linear continuous-discrete
-stochastic state space systems, i.e. systems on the form
+stochastic state space systems, i.e. systems comprised of a series of
+stochastic differential equations:
 
 $$
-dx_{t} = f\left( x_t, u_t, \theta \right) \, dt + g\left( x_t, u_t, \theta \right) \, d\omega_{t}
-$$ 
+dx_{t} = f\left( x_t, u_t, \theta \right) dt + g\left( x_t, u_t, \theta \right) d\omega_{t}
+$$ and a series of associated algebraic observation equations:
 
 $$
 y_{k} = h\left( x_{t_k}, u_{t_k}, \theta \right) + \varepsilon_{k}
@@ -159,54 +163,66 @@ C++ compilation in R requires **Rtools**:
 1.  Go to <https://cran.r-project.org/bin/windows/Rtools/> and find the
     latest version.
 
-2.  Go to “Control Panel -\> System -\>”Advanced” (tab) -\> “Environment
-    Variables” -\> Highlight “Path” -\> “Edit” -\> Add to the character
-    string in “Variable Value” the path to your Rtools folder
-    **C:\Rtools\bin;C:\Rtools\MinGW\bin**.
+2.  Go to "Control Panel -\> System -\>"Advanced" (tab) -\> "Environment
+    Variables" -\> Highlight "Path" -\> "Edit" -\> Add to the character
+    string in "Variable Value" the path to your Rtools folder
+    **C:\\Rtools\\bin;C:\\Rtools\\MinGW\\bin**.
 
 ## Mac / Unix
 
 Mac users should install *Command Line Tools*. Run the following command
 in the Terminal
 
-``` bash
+::: cell
+``` {.bash .cell-code}
 xcode-select --install
 ```
+:::
 
 # Package Installation
 
 The package can be installed from source from CRAN:
 
-``` r
+::: cell
+``` {.r .cell-code}
 install.packages("ctsmTMB", type="source")
 ```
+:::
 
 The development version is available on GitHub and R-universe:
 
-``` r
+::: cell
+``` {.r .cell-code}
 remotes::install_github(repo="phillipbvetter/ctsmTMB")
 ```
+:::
 
-``` r
+::: cell
+``` {.r .cell-code}
 install.packages('ctsmTMB', repos = c('https://phillipbvetter.r-universe.dev'), type="source")
 ```
+:::
 
 If you encounter problems with a locked folder `00LOCK-ctsmTMB` due to a
 previously failed installation remove it before reinstalling
 
-``` r
+::: cell
+``` {.r .cell-code}
 # Enter the path on your system
 enter.your.path <- "/Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/library/00LOCK-ctsmTMB"
 unlink(enter.your.path, recursive = TRUE)
 ```
+:::
 
 ## Documentation
 
 You can access the documentation for all methods with
 
-``` r
+::: cell
+``` {.r .cell-code}
 ?ctsmTMB
 ```
+:::
 
 You can also visit the package
 [webpage](https://phillipbvetter.github.io/ctsmTMB/index.html) and
@@ -237,19 +253,20 @@ In the code chunk below we demonstate how to:
 
 1)  create a `ctsmTMB` model object for the specified model.
 
-2)  generate data from the stochastic process by sampling paths from
-    joint distribution of the SDE using the `simulate` method via an
-    euler-maruyama scheme.
+2)  generate data from the stochastic process by sampling paths from the
+    joint distribution of the SDE using the `simulate` method.
 
-3)  estimate model parameters and prior/posterior states using an
-    extended kalman filter.
+3)  estimate model parameters and prior and posterior states using the
+    Extended Kalman filter.
 
 4)  perform post-analysis of the model residuals for model verification.
 
-5)  forecast the fitted model 10-steps ahead, and also generate full
-    moment and stochastic forecasts.
+5)  perform moment and stochastic forecasts using `predict` and
+    `simulate` both for 10-steps ahead, and the length of the entire
+    data series.
 
-``` r
+::: cell
+``` {.r .cell-code}
 library(ctsmTMB)
 
 ############################################################
@@ -375,18 +392,19 @@ points(df.obs$t, df.obs$y, col="tomato", pch=16, cex=0.7)
 # Perform residual analysis
 plot(fit)
 ```
+:::
 
 ## Bibliography
 
--   Kristensen, K. (2016) “TMB: Automatic Differentiation and Laplace
-    Approximation”, In: [Journal of Statistical Software, 70(5),
-    pp. 1–21](https://www.jstatsoft.org/article/view/v070i05)
+- Kristensen, K. (2016) "TMB: Automatic Differentiation and Laplace
+  Approximation", In: [Journal of Statistical Software, 70(5),
+  pp. 1--21](https://www.jstatsoft.org/article/view/v070i05)
 
--   U. H. Thygesen and K. Kristensen (2025), *“Inference in stochastic
-    differential equations using the Laplace approximation:
-    Demonstration and examples”*. In:
-    [arXiv:2503.21358v2](https://arxiv.org/abs/2503.21358).
+- U. H. Thygesen and K. Kristensen (2025), *"Inference in stochastic
+  differential equations using the Laplace approximation: Demonstration
+  and examples"*. In:
+  [arXiv:2503.21358v2](https://arxiv.org/abs/2503.21358).
 
--   S. Särkkä, *“On Unscented Kalman Filtering for State Estimation of
-    Continuous-Time Nonlinear Systems”*. In: IEEE Transactions on
-    Automatic Control, 52(9), 1631-1641.
+- S. Särkkä, *"On Unscented Kalman Filtering for State Estimation of
+  Continuous-Time Nonlinear Systems"*. In: IEEE Transactions on
+  Automatic Control, 52(9), 1631-1641.

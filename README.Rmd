@@ -1,6 +1,5 @@
 ---
-output: github_document
-# output: html_document
+format: markdown
 ---
 
 <!-- README.md is generated from README.Rmd. -->
@@ -23,11 +22,13 @@ Welcome to the GitHub repository of the *[ctsmTMB](https://phillipbvetter.github
  
 # Overview
 
-The purpose of *ctsmTMB* is to offer a user-friendly tool for inference and forecasting in linear and mildly non-linear continuous-discrete stochastic state space systems, i.e. systems on the form
+The purpose of *ctsmTMB* is to offer a user-friendly tool for inference and forecasting in linear and mildly non-linear continuous-discrete stochastic state space systems, i.e. systems comprised of a series of stochastic differential equations:
 
 $$
 dx_{t} = f\left( x_t, u_t, \theta \right) dt + g\left( x_t, u_t, \theta \right) d\omega_{t}
 $$
+and a series of associated algebraic observation equations:
+
 $$
 y_{k} = h\left( x_{t_k}, u_{t_k}, \theta \right) + \varepsilon_{k}
 $$
