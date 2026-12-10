@@ -1,5 +1,6 @@
 ---
-format: markdown
+# format: markdown
+format: gfm
 ---
 
 <!-- README.md is generated from README.Rmd. -->
@@ -22,15 +23,16 @@ Welcome to the GitHub repository of the *[ctsmTMB](https://phillipbvetter.github
  
 # Overview
 
-The purpose of *ctsmTMB* is to offer a user-friendly tool for inference and forecasting in linear and mildly non-linear continuous-discrete stochastic state space systems, i.e. systems comprised of a series of stochastic differential equations:
+The purpose of *ctsmTMB* is to offer a user-friendly tool for inference and forecasting in linear and mildly non-linear continuous-discrete stochastic state space systems, i.e. systems comprised of a series of stochastic differential equations
 
 $$
-dx_{t} = f\left( x_t, u_t, \theta \right) dt + g\left( x_t, u_t, \theta \right) d\omega_{t}
+\mathrm{d}x_{t} = f(x_t, u_t, \theta) \mathrm{d}t + g(x_t, u_t, \theta) \mathrm{d}\omega_{t}
 $$
-and a series of associated algebraic observation equations:
+
+and a series of associated algebraic observation equations
 
 $$
-y_{k} = h\left( x_{t_k}, u_{t_k}, \theta \right) + \varepsilon_{k}
+y_{k} = h(x_{t_k}, u_{t_k}, \theta) + \varepsilon_{k}
 $$
 
 In this formulation the state $x_t$ is a stochastic continous-time process whose evolution is governed by the specified stochastic differential equation characterized by its drift $f$ and diffusion $g$. The associated algebraic equation relates measurements $y_{k}$ obtained at discrete times $t_k$ to the state values $x_{t_k}$ through the link function $h$. The measurement process is subject to zero-mean Gaussian noise via $\varepsilon_{k}$ i.e.

@@ -1,11 +1,10 @@
----
-toc-title: Table of contents
----
+
 
 <!-- README.md is generated from README.Rmd. -->
+
 <!-- Logo -->
 
-# ctsmTMB `<img src='man/figures/logo.png' align="right" height="150" />`{=html}
+# ctsmTMB <img src='man/figures/logo.png' align="right" height="150" />
 
 <!-- Badges -->
 
@@ -27,14 +26,16 @@ package, the intended successor of the *[ctsmr](https://ctsm.info)
 The purpose of *ctsmTMB* is to offer a user-friendly tool for inference
 and forecasting in linear and mildly non-linear continuous-discrete
 stochastic state space systems, i.e. systems comprised of a series of
-stochastic differential equations:
+stochastic differential equations
 
 $$
-dx_{t} = f\left( x_t, u_t, \theta \right) dt + g\left( x_t, u_t, \theta \right) d\omega_{t}
-$$ and a series of associated algebraic observation equations:
+\mathrm{d}x_{t} = f(x_t, u_t, \theta) \mathrm{d}t + g(x_t, u_t, \theta) \mathrm{d}\omega_{t}
+$$
+
+and a series of associated algebraic observation equations
 
 $$
-y_{k} = h\left( x_{t_k}, u_{t_k}, \theta \right) + \varepsilon_{k}
+y_{k} = h(x_{t_k}, u_{t_k}, \theta) + \varepsilon_{k}
 $$
 
 In this formulation the state $x_t$ is a stochastic continous-time
@@ -163,66 +164,54 @@ C++ compilation in R requires **Rtools**:
 1.  Go to <https://cran.r-project.org/bin/windows/Rtools/> and find the
     latest version.
 
-2.  Go to "Control Panel -\> System -\>"Advanced" (tab) -\> "Environment
-    Variables" -\> Highlight "Path" -\> "Edit" -\> Add to the character
-    string in "Variable Value" the path to your Rtools folder
-    **C:\\Rtools\\bin;C:\\Rtools\\MinGW\\bin**.
+2.  Go to “Control Panel -\> System -\>”Advanced” (tab) -\> “Environment
+    Variables” -\> Highlight “Path” -\> “Edit” -\> Add to the character
+    string in “Variable Value” the path to your Rtools folder
+    **C:\Rtools\bin;C:\Rtools\MinGW\bin**.
 
 ## Mac / Unix
 
 Mac users should install *Command Line Tools*. Run the following command
 in the Terminal
 
-::: cell
-``` {.bash .cell-code}
+``` bash
 xcode-select --install
 ```
-:::
 
 # Package Installation
 
 The package can be installed from source from CRAN:
 
-::: cell
-``` {.r .cell-code}
+``` r
 install.packages("ctsmTMB", type="source")
 ```
-:::
 
 The development version is available on GitHub and R-universe:
 
-::: cell
-``` {.r .cell-code}
+``` r
 remotes::install_github(repo="phillipbvetter/ctsmTMB")
 ```
-:::
 
-::: cell
-``` {.r .cell-code}
+``` r
 install.packages('ctsmTMB', repos = c('https://phillipbvetter.r-universe.dev'), type="source")
 ```
-:::
 
 If you encounter problems with a locked folder `00LOCK-ctsmTMB` due to a
 previously failed installation remove it before reinstalling
 
-::: cell
-``` {.r .cell-code}
+``` r
 # Enter the path on your system
 enter.your.path <- "/Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/library/00LOCK-ctsmTMB"
 unlink(enter.your.path, recursive = TRUE)
 ```
-:::
 
 ## Documentation
 
 You can access the documentation for all methods with
 
-::: cell
-``` {.r .cell-code}
+``` r
 ?ctsmTMB
 ```
-:::
 
 You can also visit the package
 [webpage](https://phillipbvetter.github.io/ctsmTMB/index.html) and
@@ -265,8 +254,7 @@ In the code chunk below we demonstate how to:
     `simulate` both for 10-steps ahead, and the length of the entire
     data series.
 
-::: cell
-``` {.r .cell-code}
+``` r
 library(ctsmTMB)
 
 ############################################################
@@ -392,19 +380,18 @@ points(df.obs$t, df.obs$y, col="tomato", pch=16, cex=0.7)
 # Perform residual analysis
 plot(fit)
 ```
-:::
 
 ## Bibliography
 
-- Kristensen, K. (2016) "TMB: Automatic Differentiation and Laplace
-  Approximation", In: [Journal of Statistical Software, 70(5),
-  pp. 1--21](https://www.jstatsoft.org/article/view/v070i05)
+- Kristensen, K. (2016) “TMB: Automatic Differentiation and Laplace
+  Approximation”, In: [Journal of Statistical Software, 70(5),
+  pp. 1–21](https://www.jstatsoft.org/article/view/v070i05)
 
-- U. H. Thygesen and K. Kristensen (2025), *"Inference in stochastic
+- U. H. Thygesen and K. Kristensen (2025), *“Inference in stochastic
   differential equations using the Laplace approximation: Demonstration
-  and examples"*. In:
+  and examples”*. In:
   [arXiv:2503.21358v2](https://arxiv.org/abs/2503.21358).
 
-- S. Särkkä, *"On Unscented Kalman Filtering for State Estimation of
-  Continuous-Time Nonlinear Systems"*. In: IEEE Transactions on
+- S. Särkkä, *“On Unscented Kalman Filtering for State Estimation of
+  Continuous-Time Nonlinear Systems”*. In: IEEE Transactions on
   Automatic Control, 52(9), 1631-1641.
