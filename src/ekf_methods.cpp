@@ -113,7 +113,7 @@ EKF_structure ekf_forward_pass(
 
     // Reduce to available observations
     E = obsVec(obs_ids) - H(obs_ids);
-    C = dHdX(obs_ids, Eigen::all);
+    C = dHdX(obs_ids, Eigen::indexing::all);
     V = Hvar(obs_ids, obs_ids);
 
     // Kalman gain

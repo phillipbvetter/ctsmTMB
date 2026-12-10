@@ -139,7 +139,7 @@ UKF_structure ukf_forward_pass(
     obs_ids  = Rcpp::as<Eigen::VectorXi>(non_na_ids(k));
 
     // Observation function of sigma points, reduced to available observations
-    H = ukf_h(h__, Xsigmapoints, parVec, inputVec, m, nn)(obs_ids, Eigen::all);
+    H = ukf_h(h__, Xsigmapoints, parVec, inputVec, m, nn)(obs_ids, Eigen::indexing::all);
     Hvar = hvar__(stateVec, parVec, inputVec);
     V = Hvar(obs_ids, obs_ids);
 
