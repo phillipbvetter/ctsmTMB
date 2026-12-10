@@ -26,7 +26,7 @@ Welcome to the GitHub repository of the *[ctsmTMB](https://phillipbvetter.github
 The purpose of *ctsmTMB* is to offer a user-friendly tool for inference and forecasting in linear and mildly non-linear continuous-discrete stochastic state space systems, i.e. systems on the form
 
 $$
-dx_{t} = f\left( x_t, u_t, \theta \right) \, dt + g\left( x_t, u_t, \theta \right) \, d\omega_{t}
+dx_{t} = f\left( x_t, u_t, \theta \right) dt + g\left( x_t, u_t, \theta \right) d\omega_{t}
 $$
 $$
 y_{k} = h\left( x_{t_k}, u_{t_k}, \theta \right) + \varepsilon_{k}
@@ -171,13 +171,13 @@ In the code chunk below we demonstate how to:
 
 1) create a `ctsmTMB` model object for the specified model.
 
-2) generate data from the stochastic process by sampling paths from joint distribution of the SDE using the `simulate` method via an euler-maruyama scheme.
+2) generate data from the stochastic process by sampling paths from the joint distribution of the SDE using the `simulate` method.
 
-3) estimate model parameters and prior/posterior states using an extended kalman filter.
+3) estimate model parameters and prior and posterior states using the Extended Kalman filter.
 
 4) perform post-analysis of the model residuals for model verification.
 
-5) forecast the fitted model 10-steps ahead, and also generate full moment and stochastic forecasts.
+5) perform moment and stochastic forecasts using `predict` and `simulate` both for 10-steps ahead, and the length of the entire data series.
 
 ```{r, eval=FALSE}
 library(ctsmTMB)
