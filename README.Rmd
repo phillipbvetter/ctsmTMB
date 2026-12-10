@@ -1,6 +1,6 @@
 ---
-# format: markdown
 format: gfm
+wrap: none
 ---
 
 <!-- README.md is generated from README.Rmd. -->
