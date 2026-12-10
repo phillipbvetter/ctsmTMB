@@ -30,7 +30,12 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: pkgdown
+          extra-packages: |
+            any::pkgdown
+            any::remotes
+
+      - name: Install package
+        run: Rscript -e 'remotes::install_local(upgrade = "never")'
 
       - name: Build site
         run: Rscript -e 'pkgdown::build_site()'
