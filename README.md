@@ -27,7 +27,9 @@ stochastic state space systems, i.e. systems on the form
 
 $$
 dx_{t} = f\left( x_t, u_t, \theta \right) \, dt + g\left( x_t, u_t, \theta \right) \, d\omega_{t}
-$$ $$
+$$ 
+
+$$
 y_{k} = h\left( x_{t_k}, u_{t_k}, \theta \right) + \varepsilon_{k}
 $$
 
