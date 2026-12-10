@@ -1,13 +1,18 @@
 ---
-format: gfm
-wrap: none
 ---
 
 <!-- README.md is generated from README.Rmd. -->
 
+```{r, eval=FALSE, include=FALSE}
+rmarkdown::render("README.rmd",output_format="github_document",
+output_options = list(
+  html_preview = FALSE))
+```
+
 ```{r, include=FALSE}
 knitr::opts_chunk$set(eval=FALSE, echo=TRUE)
 ```
+
 
 <!-- Logo -->
 # ctsmTMB <img src='man/figures/logo.png' align="right" height="150" />

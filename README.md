@@ -1,5 +1,4 @@
 
-
 <!-- README.md is generated from README.Rmd. -->
 
 <!-- Logo -->
@@ -8,15 +7,25 @@
 
 <!-- Badges -->
 
-[![CRAN status](https://www.r-pkg.org/badges/version/ctsmTMB.png)](https://CRAN.R-project.org/package=ctsmTMB) [![R-CMD-check](https://github.com/phillipbvetter/ctsmTMB/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/phillipbvetter/ctsmTMB/actions/workflows/R-CMD-check.yaml) [![](https://cranlogs.r-pkg.org/badges/ctsmTMB?color=brightgreen.png)](https://CRAN.R-project.org/package=ctsmTMB)
+[![CRAN
+status](https://www.r-pkg.org/badges/version/ctsmTMB)](https://CRAN.R-project.org/package=ctsmTMB)
+[![R-CMD-check](https://github.com/phillipbvetter/ctsmTMB/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/phillipbvetter/ctsmTMB/actions/workflows/R-CMD-check.yaml)
+[![](https://cranlogs.r-pkg.org/badges/ctsmTMB?color=brightgreen)](https://CRAN.R-project.org/package=ctsmTMB)
 
 <!-- Begin Document -->
 
-Welcome to the GitHub repository of the *[ctsmTMB](https://phillipbvetter.github.io/ctsmTMB/index.html) (Continuous Time Stochastic Modelling using Template Model Builder)* R package, the intended successor of the *[ctsmr](https://ctsm.info) (Continuous Time Stochastic Modelling for R)* package.
+Welcome to the GitHub repository of the
+*[ctsmTMB](https://phillipbvetter.github.io/ctsmTMB/index.html)
+(Continuous Time Stochastic Modelling using Template Model Builder)* R
+package, the intended successor of the *[ctsmr](https://ctsm.info)
+(Continuous Time Stochastic Modelling for R)* package.
 
 # Overview
 
-The purpose of *ctsmTMB* is to offer a user-friendly tool for inference and forecasting in linear and mildly non-linear continuous-discrete stochastic state space systems, i.e. systems comprised of a series of stochastic differential equations
+The purpose of *ctsmTMB* is to offer a user-friendly tool for inference
+and forecasting in linear and mildly non-linear continuous-discrete
+stochastic state space systems, i.e. systems comprised of a series of
+stochastic differential equations
 
 $$
 \mathrm{d}x_{t} = f(x_t, u_t, \theta) \mathrm{d}t + g(x_t, u_t, \theta) \mathrm{d}\omega_{t}
@@ -28,21 +37,42 @@ $$
 y_{k} = h(x_{t_k}, u_{t_k}, \theta) + \varepsilon_{k}
 $$
 
-In this formulation the state $x_t$ is a stochastic continous-time process whose evolution is governed by the specified stochastic differential equation characterized by its drift $f$ and diffusion $g$. The associated algebraic equation relates measurements $y_{k}$ obtained at discrete times $t_k$ to the state values $x_{t_k}$ through the link function $h$. The measurement process is subject to zero-mean Gaussian noise via $\varepsilon_{k}$ i.e.
+In this formulation the state $x_t$ is a stochastic continous-time
+process whose evolution is governed by the specified stochastic
+differential equation characterized by its drift $f$ and diffusion $g$.
+The associated algebraic equation relates measurements $y_{k}$ obtained
+at discrete times $t_k$ to the state values $x_{t_k}$ through the link
+function $h$. The measurement process is subject to zero-mean Gaussian
+noise via $\varepsilon_{k}$ i.e.
 
 $$
 \varepsilon_{k} \sim \mathcal{N} \left(0, \, \Sigma(x_{t_k}, u_{t_k}, \theta) \right)
 $$
 
-State and parameter inference is based on maximum-likelihood estimation, using Gaussian approximations (Kalman filtering and methods based on the Laplace approximation). The likelihood optimization procedure is improved by the use of automatic differentiation made available via the *RTMB* package due to [Kristensen et. al (2016)](https://www.jstatsoft.org/article/view/v070i05).
+State and parameter inference is based on maximum-likelihood estimation,
+using Gaussian approximations (Kalman filtering and methods based on the
+Laplace approximation). The likelihood optimization procedure is
+improved by the use of automatic differentiation made available via the
+*RTMB* package due to [Kristensen et. al
+(2016)](https://www.jstatsoft.org/article/view/v070i05).
 
-*ctsmTMB* aims to provide a very user-friendly modelling interface, where users interact with the package via certain exposed methods of the custom *[R6](https://CRAN.R-project.org/package=R6)* `ctsmTMB` class. A state space model is defined by passing symbolic expressions (formulas, e.g. `dx ~ f * dt + g * dw`) to the `addSystem`, `addObs` and `setVariance` methods, specifying the functions $f$, $g$, $h$ and $\Sigma$. This allows for relatively easy specification, but limits the supported operations to (compositions of) elementary functions on scalars.
+*ctsmTMB* aims to provide a very user-friendly modelling interface,
+where users interact with the package via certain exposed methods of the
+custom *[R6](https://CRAN.R-project.org/package=R6)* `ctsmTMB` class. A
+state space model is defined by passing symbolic expressions (formulas,
+e.g. `dx ~ f * dt + g * dw`) to the `addSystem`, `addObs` and
+`setVariance` methods, specifying the functions $f$, $g$, $h$ and
+$\Sigma$. This allows for relatively easy specification, but limits the
+supported operations to (compositions of) elementary functions on
+scalars.
 
-Once a model is created inference and forecasting is performed using the following available methods:
+Once a model is created inference and forecasting is performed using the
+following available methods:
 
 1.  `estimate`:
 
-    Performs state and parameter inference by minimizing the (negative log) likelihood using the `stats::nlminb` (quasi-Newton) optimizer.
+    Performs state and parameter inference by minimizing the (negative
+    log) likelihood using the `stats::nlminb` (quasi-Newton) optimizer.
 
 2.  `filter`:
 
@@ -54,17 +84,23 @@ Once a model is created inference and forecasting is performed using the followi
 
 4.  `predict`:
 
-    Performs k-step forecasting of the system mean and variance (only for Kalman filter methods).
+    Performs k-step forecasting of the system mean and variance (only
+    for Kalman filter methods).
 
 5.  `simulate`:
 
-    Performs k-step forecasting through stochastic path simulations (only for Kalman filter methods).
+    Performs k-step forecasting through stochastic path simulations
+    (only for Kalman filter methods).
 
 6.  `likelihood`:
 
-    Construct the negative log-likelihood function handles for the function value, gradient and hessian.
+    Construct the negative log-likelihood function handles for the
+    function value, gradient and hessian.
 
-The `likelihood` method returns the object passed directly from `RTMB::MakeADFun`. Having the raw functon handlers enables the user to choose their own optimizer, modify the likelihood calculations, or combine likelihoods from multiple time-series.
+The `likelihood` method returns the object passed directly from
+`RTMB::MakeADFun`. Having the raw functon handlers enables the user to
+choose their own optimizer, modify the likelihood calculations, or
+combine likelihoods from multiple time-series.
 
 <!-- Estimation Methods -->
 
@@ -82,39 +118,60 @@ The following state reconstruction algorithms are currently available:
 
 ## Kalman Filters
 
-The package is currently mostly tailored towards the Kalman filter methods. The advantages of the methods are:
+The package is currently mostly tailored towards the Kalman filter
+methods. The advantages of the methods are:
 
-1.  The hessian of the likelihood function (w.r.t the fixed parameters $\theta$) is available.
+1.  The hessian of the likelihood function (w.r.t the fixed parameters
+    $\theta$) is available.
 
 2.  The model residuals are easier to compute for e.g. model validation.
 
-3.  Multi-step predictions / simulations with state updates are easier to compute.
+3.  Multi-step predictions / simulations with state updates are easier
+    to compute.
 
-The Unscented Kalman Filter implementation is based on *Algorithm 4.7* in S. Särkkä, 2007.
+The Unscented Kalman Filter implementation is based on *Algorithm 4.7*
+in S. Särkkä, 2007.
 
 ## Laplace Smoother
 
-The state-reconstructions based on the `laplace` method are *smoothed* estimates, meaning that states are optimized jointly conditioned on all observations. The Laplace approximation is natively built-into and completely handled by **RTMB**. The additional method `laplace.thygesen` is an implementation of the stability-improved Laplace approximation for state-dependent diffusion due to [Thygesen, 2025](https://arxiv.org/abs/2503.21358). This method prevents biases in the state estimates towards roots in the diffusion function $g(x_t)$ at intermediate time points where no measurements are available.
+The state-reconstructions based on the `laplace` method are *smoothed*
+estimates, meaning that states are optimized jointly conditioned on all
+observations. The Laplace approximation is natively built-into and
+completely handled by **RTMB**. The additional method `laplace.thygesen`
+is an implementation of the stability-improved Laplace approximation for
+state-dependent diffusion due to [Thygesen,
+2025](https://arxiv.org/abs/2503.21358). This method prevents biases in
+the state estimates towards roots in the diffusion function $g(x_t)$ at
+intermediate time points where no measurements are available.
 
-The Laplace methods have the advantage that they allow for (unimodal) non-Gaussian observation densities, to accommodate the need for e.g. heavier tails in the underlying distribution, but this feature is not yet supported in the package.
+The Laplace methods have the advantage that they allow for (unimodal)
+non-Gaussian observation densities, to accommodate the need for
+e.g. heavier tails in the underlying distribution, but this feature is
+not yet supported in the package.
 
 <!-- Installation -->
 
 # Compiler Installation
 
-**NOTE: YOU NEED TO MAKE SURE YOU HAVE A WORKING C++ COMPILER AVAILABLE IN R TO INSTALL THE PACKAGE!!**
+**NOTE: YOU NEED TO MAKE SURE YOU HAVE A WORKING C++ COMPILER AVAILABLE
+IN R TO INSTALL THE PACKAGE!!**
 
 ## Windows
 
 C++ compilation in R requires **Rtools**:
 
-1.  Go to <https://cran.r-project.org/bin/windows/Rtools/> and find the latest version.
+1.  Go to <https://cran.r-project.org/bin/windows/Rtools/> and find the
+    latest version.
 
-2.  Go to “Control Panel -\> System -\>”Advanced” (tab) -\> “Environment Variables” -\> Highlight “Path” -\> “Edit” -\> Add to the character string in “Variable Value” the path to your Rtools folder **C:\Rtools\bin;C:\Rtools\MinGW\bin**.
+2.  Go to “Control Panel -\> System -\>”Advanced” (tab) -\> “Environment
+    Variables” -\> Highlight “Path” -\> “Edit” -\> Add to the character
+    string in “Variable Value” the path to your Rtools folder
+    **C:\Rtools\bin;C:\Rtools\MinGW\bin**.
 
 ## Mac / Unix
 
-Mac users should install *Command Line Tools*. Run the following command in the Terminal
+Mac users should install *Command Line Tools*. Run the following command
+in the Terminal
 
 ``` bash
 xcode-select --install
@@ -138,7 +195,8 @@ remotes::install_github(repo="phillipbvetter/ctsmTMB")
 install.packages('ctsmTMB', repos = c('https://phillipbvetter.r-universe.dev'), type="source")
 ```
 
-If you encounter problems with a locked folder `00LOCK-ctsmTMB` due to a previously failed installation remove it before reinstalling
+If you encounter problems with a locked folder `00LOCK-ctsmTMB` due to a
+previously failed installation remove it before reinstalling
 
 ``` r
 # Enter the path on your system
@@ -154,19 +212,26 @@ You can access the documentation for all methods with
 ?ctsmTMB
 ```
 
-You can also visit the package [webpage](https://phillipbvetter.github.io/ctsmTMB/index.html) and browse the vignettes for further details, see in particular [Getting Started](https://phillipbvetter.github.io/ctsmTMB/articles/ctsmTMB.html).
+You can also visit the package
+[webpage](https://phillipbvetter.github.io/ctsmTMB/index.html) and
+browse the vignettes for further details, see in particular [Getting
+Started](https://phillipbvetter.github.io/ctsmTMB/articles/ctsmTMB.html).
 
-The methods documentation is also available on the [package homepage](https://phillipbvetter.github.io/ctsmTMB/reference/ctsmTMB.html).
+The methods documentation is also available on the [package
+homepage](https://phillipbvetter.github.io/ctsmTMB/reference/ctsmTMB.html).
 
 ### Code Example - Inference in 1D Ornstein-Uhlenbeck Process
 
-We consider estimating the parameters of the modified Ornstein-Uhlenbeck process
+We consider estimating the parameters of the modified Ornstein-Uhlenbeck
+process
 
 $$
 dx_{t} = \theta \left( \mu + u_t - x_t \right) dt + \sigma_x d\omega_{t}
 $$
 
-where the stationary mean $\mu$ has been augmented with the addition of a time-varying input $u_{t}$. We observe the state directly with noise i.e.:
+where the stationary mean $\mu$ has been augmented with the addition of
+a time-varying input $u_{t}$. We observe the state directly with noise
+i.e.:
 
 $$
 y_{k} = x_{t_k} + \varepsilon_{k} \qquad \varepsilon_{k} \sim \mathcal{N}\left(0, \sigma_{y}^2 \right)
@@ -176,13 +241,17 @@ In the code chunk below we demonstate how to:
 
 1)  create a `ctsmTMB` model object for the specified model.
 
-2)  generate data from the stochastic process by sampling paths from the joint distribution of the SDE using the `simulate` method.
+2)  generate data from the stochastic process by sampling paths from the
+    joint distribution of the SDE using the `simulate` method.
 
-3)  estimate model parameters and prior and posterior states using the Extended Kalman filter.
+3)  estimate model parameters and prior and posterior states using the
+    Extended Kalman filter.
 
 4)  perform post-analysis of the model residuals for model verification.
 
-5)  perform moment and stochastic forecasts using `predict` and `simulate` both for 10-steps ahead, and the length of the entire data series.
+5)  perform moment and stochastic forecasts using `predict` and
+    `simulate` both for 10-steps ahead, and the length of the entire
+    data series.
 
 ``` r
 library(ctsmTMB)
@@ -313,8 +382,15 @@ plot(fit)
 
 ## Bibliography
 
-- Kristensen, K. (2016) “TMB: Automatic Differentiation and Laplace Approximation”, In: [Journal of Statistical Software, 70(5), pp. 1–21](https://www.jstatsoft.org/article/view/v070i05)
+- Kristensen, K. (2016) “TMB: Automatic Differentiation and Laplace
+  Approximation”, In: [Journal of Statistical Software, 70(5),
+  pp. 1–21](https://www.jstatsoft.org/article/view/v070i05)
 
-- U. H. Thygesen and K. Kristensen (2025), *“Inference in stochastic differential equations using the Laplace approximation: Demonstration and examples”*. In: [arXiv:2503.21358v2](https://arxiv.org/abs/2503.21358).
+- U. H. Thygesen and K. Kristensen (2025), *“Inference in stochastic
+  differential equations using the Laplace approximation: Demonstration
+  and examples”*. In:
+  [arXiv:2503.21358v2](https://arxiv.org/abs/2503.21358).
 
-- S. Särkkä, *“On Unscented Kalman Filtering for State Estimation of Continuous-Time Nonlinear Systems”*. In: IEEE Transactions on Automatic Control, 52(9), 1631-1641.
+- S. Särkkä, *“On Unscented Kalman Filtering for State Estimation of
+  Continuous-Time Nonlinear Systems”*. In: IEEE Transactions on
+  Automatic Control, 52(9), 1631-1641.
