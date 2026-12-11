@@ -51,6 +51,8 @@ LinkingTo:
     RcppEigen,
     TMB,
     zigg
+# NOTE: src/*.cpp uses Eigen::indexing::all, which requires the Eigen 3.4+
+# headers bundled with RcppEigen >= 0.3.4.0
 VignetteBuilder: 
     knitr
 Config/testthat/edition: 3
