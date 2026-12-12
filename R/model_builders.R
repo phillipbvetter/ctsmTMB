@@ -16,13 +16,13 @@ build_model <- function(self, private) {
   apply_algebraic_equations(self, private)
   apply_lamperti_transform(self, private)
 
+  # last check (needs obs.eqs.trans / sys.eqs.trans populated above)
+  final_build_check(self, private)
+
   # create state space functions for RTMB and Rcpp Back-end
   create_model_funs(self, private)
   create_rcpp_model_funs(self, private)
   compile_rcpp_functions(self, private)
-
-  # last check (needs obs.eqs.trans / sys.eqs.trans populated above)
-  final_build_check(self, private)
 
   # Build finalized - now disable rebuild flag
   private$rebuild$model <- FALSE
