@@ -130,8 +130,7 @@ laplace.thygesen.setup <- function(self, private){
   return(named_list(dims, data,settings,advanced.settings,algorithms))
 }
 
-MakeADFun_Laplace_thygesen <- function(self, private)
-{
+MakeADFun_Laplace_thygesen <- function(self, private){
 
   # Settings
   configure_ad_tape("RTMB", self, private)
