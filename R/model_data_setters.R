@@ -86,7 +86,13 @@ compute_data <- function(data, self, private) {
 
   # calculate "complex" right-hand side observation equations
   # NOTE!!: This feature is currently disabled...
-  data <- calculate_complex_observation_lefthandsides(data, self, private)
+  # data <- calculate_complex_observation_lefthandsides(data, self, private)
+
+  # Convert entries to numeric
+  # Prevents Rcpp unexpected type errors: if the time column is integer and observations are all NA
+  if (!all(sapply(df, is.numeric))) {
+    data[] <- lapply(data, as.numeric)
+  }
 
   # save data
   # only store the obs.names, not the parsed data
