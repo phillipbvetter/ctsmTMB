@@ -90,9 +90,10 @@ compute_data <- function(data, self, private) {
 
   # Convert entries to numeric
   # Prevents Rcpp unexpected type errors: if the time column is integer and observations are all NA
-  if (!all(sapply(df, is.numeric))) {
+  if (!all(sapply(data, is.numeric))) {
     data[] <- lapply(data, as.numeric)
   }
+  
 
   # save data
   # only store the obs.names, not the parsed data
