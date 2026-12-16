@@ -299,15 +299,18 @@ for \code{logtheta} now instead of \code{theta} when declaring parameters throug
 \if{latex}{\out{\hypertarget{method-ctsmTMB-setInitialState}{}}}
 \subsection{\code{ctsmTMB$setInitialState()}}{
   Declare the initial state values i.e. mean and covariance for the system states.
+
+Accepts either a single named list with entries 'x0' and 'p0', or two
+separate arguments \code{x0} and \code{p0}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{ctsmTMB$setInitialState(initial.state)}
+    \preformatted{ctsmTMB$setInitialState(...)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{initial.state}}{a named list of two entries 'x0' and 'p0' containing the initial state and covariance of the state.}
+      \item{\code{...}}{either a list with two entries, the initial prior state mean and covariance respectively, or two seperate arguments for each}
     }
     \if{html}{\out{</div>}}
   }
