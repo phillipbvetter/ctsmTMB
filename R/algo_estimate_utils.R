@@ -39,14 +39,13 @@ construct.initial.state.estimators <- function(self, private){
   funs <- private$model$state.space.funs
   settings <- private$algo.settings
 
-  # STATIONARY SOLVER FOR THE MEAN
-  # --------------------------------
+  # Mean stationay solver
   arglist <- list(rep(1,n.states),rep(1,n.pars),rep(1,n.inputs))
   f <- RTMB::MakeTape(function(z) sum(do.call(funs$f,z)^2), arglist)
-  stationary.state <- f$newton(seq_len(n.states), grad_tol=1e-20)
+  # Silences warnings when the newton optimizer fails on the arglist test input vector
+  try_withWarningRecovery(stationary.state <- f$newton(seq_len(n.states), grad_tol = 1e-20))
 
-  # STATIONARY SOLVER FOR COVARIANCE
-  # # --------------------------------
+  # Covariance stationary solver
   stationary.covariance <- function(A, G) {
     P <- solve_lyapunov(c(A, G %*% t(G)))
     dim(P) <- dim(A)
