@@ -613,13 +613,32 @@ ctsmTMB = R6::R6Class(
     },
 
     ########################################################################
-    # SET INITIAL STATE
+    # SET INITIAL STATE (flexible signature suggestion - for testing)
     ########################################################################
     #' @description Declare the initial state values i.e. mean and covariance for the system states.
     #'
-    #' @param initial.state a named list of two entries 'x0' and 'p0' containing the initial state and covariance of the state.
+    #' Accepts either a single named list with entries 'x0' and 'p0', or two
+    #' separate arguments \code{x0} and \code{p0}.
     #'
-    setInitialState = function(initial.state) {
+    #' @param ... either a list with two entries, the initial prior state mean and covariance respectively, or two seperate arguments for each
+    #' 
+    setInitialState = function(...) {
+
+      args <- lapply(as.list(match.call()[-1]), eval, envir = parent.frame())
+
+      if (length(args) == 1 && is.list(args[[1]])) {
+        # list form: a single list with two entries, x0 and p0 respectively
+        x0 <- args[[1]][[1]]
+        p0 <- args[[1]][[2]]
+      } else if (length(args) == 2) {
+        # two-argument form: setInitialStateFlex(x0, p0)
+        x0 <- args[[1]]
+        p0 <- args[[2]]
+      } else {
+        stop("Provide either a list with 'x0' and 'p0', or both 'x0' and 'p0' as separate arguments.")
+      }
+
+      initial.state <- list(x0 = x0, p0 = p0)
 
       check_initial_state(initial.state, self, private)
 
@@ -981,7 +1000,6 @@ ctsmTMB = R6::R6Class(
         private$timers$simulation
       )
       rownames(x) <- c(
-        "C++ Compilation",
         "Constructing AD Fun",
         "Estimation",
         "Filtration",
