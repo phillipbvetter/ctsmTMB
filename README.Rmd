@@ -3,12 +3,6 @@
 
 <!-- README.md is generated from README.Rmd. -->
 
-```{r, eval=FALSE, include=FALSE}
-rmarkdown::render("README.rmd",output_format="github_document",
-output_options = list(
-  html_preview = FALSE))
-```
-
 ```{r, include=FALSE}
 knitr::opts_chunk$set(eval=FALSE, echo=TRUE)
 ```
@@ -24,9 +18,11 @@ knitr::opts_chunk$set(eval=FALSE, echo=TRUE)
 
 <!-- Begin Document -->
 
-Welcome to the GitHub repository of the *[ctsmTMB](https://phillipbvetter.github.io/ctsmTMB/index.html) (Continuous Time Stochastic Modelling using Template Model Builder)*  R package, the intended successor of the *[ctsmr](https://ctsm.info) (Continuous Time Stochastic Modelling for R)* package.
+Welcome to the GitHub repository of the **[ctsmTMB](https://phillipbvetter.github.io/ctsmTMB/index.html)** R package - *Continuous Time Stochastic Modelling using Template Model Builder*. 
+
+<!-- The package is the intended successor of the *[ctsmr](https://ctsm.info) (Continuous Time Stochastic Modelling for R)* package. -->
  
-# Overview
+# Introduction
 
 The purpose of *ctsmTMB* is to offer a user-friendly tool for inference and forecasting in linear and mildly non-linear continuous-discrete stochastic state space systems, i.e. systems comprised of a series of stochastic differential equations
 
@@ -40,17 +36,37 @@ $$
 y_{k} = h(x_{t_k}, u_{t_k}, \theta) + \varepsilon_{k}
 $$
 
-In this formulation the state $x_t$ is a stochastic continous-time process whose evolution is governed by the specified stochastic differential equation characterized by its drift $f$ and diffusion $g$. The associated algebraic equation relates measurements $y_{k}$ obtained at discrete times $t_k$ to the state values $x_{t_k}$ through the link function $h$. The measurement process is subject to zero-mean Gaussian noise via $\varepsilon_{k}$ i.e.
+with zero-mean Gaussian observation noise
 
 $$
 \varepsilon_{k} \sim \mathcal{N} \left(0, \, \Sigma(x_{t_k}, u_{t_k}, \theta) \right)
 $$
 
-State and parameter inference is based on maximum-likelihood estimation, using Gaussian approximations (Kalman filtering and methods based on the Laplace approximation). The likelihood optimization procedure is improved by the use of automatic differentiation made available via the *RTMB* package due to [Kristensen et. al (2016)](https://www.jstatsoft.org/article/view/v070i05). 
+### Model Specification and Methods
 
-*ctsmTMB* aims to provide a very user-friendly modelling interface, where users interact with the package via certain exposed methods of the custom *[R6](https://CRAN.R-project.org/package=R6)* `ctsmTMB` class. A state space model is defined by passing symbolic expressions (formulas, e.g. `dx ~ f * dt + g * dw`) to the `addSystem`, `addObs` and `setVariance` methods, specifying the functions $f$, $g$, $h$ and $\Sigma$. This allows for relatively easy specification, but limits the supported operations to (compositions of) elementary functions on scalars. 
+A state space model is created using methods of the *[R6](https://CRAN.R-project.org/package=R6)* `ctsmTMB` class object by passing R symbolic formulas defining the 
+to the `addSystem`, `addObs` and `setVariance` methods in order to specify the functions $f$, $g$, $h$ and $\Sigma$. This is done by calling the methods `addSystem`, `addObs` and `setVariance`. This approach allows for an easy model specification, but limits the supported operations to elementary functions on scalars.
 
-Once a model is created inference and forecasting is performed using the following available methods:
+Creating a model for the an Ornstein Uhlenbeck process would look like this:
+
+```{r, eval=FALSE, include=TRUE}
+# library(ctsmTMB)
+model <- newModel()
+model$addSystem(dx ~ -lambda * x * dt + sigma_x * dw)
+model$addObs(y ~ x)
+model$setVariance(y ~ sigma_y^2)
+# model$setInitialState(list(1, 1e-1*diag(1)))
+model$setInitialState(1,diag(1))
+model$setParameter(
+  lambda = c(1, 0, 100),
+  sigma_x = c(1e-1, 0, 5),
+  sigma_y = c(1e-2, 0, 5)
+)
+```
+
+We elaborate further in the complete example at the bottom of this page.
+
+Once a model is created inference and forecasting is carried out using either of the methods below:
 
 1. `estimate`: 
 
@@ -58,7 +74,7 @@ Once a model is created inference and forecasting is performed using the followi
 
 2. `filter`:
 
-    Performs state filtration (only for Kalman filter methods).
+    Performs state filtration.
 
 3. `smooth`:
 
@@ -66,20 +82,23 @@ Once a model is created inference and forecasting is performed using the followi
 
 4. `predict`:
 
-    Performs k-step forecasting of the system mean and variance (only for Kalman filter methods).
+    Performs k-step forecasting of the system mean and variance.
 
 5. `simulate`:
 
-    Performs k-step forecasting through stochastic path simulations (only for Kalman filter methods).
+    Performs k-step forecasting through stochastic path simulations.
     
 6. `likelihood`:
 
-    Construct the negative log-likelihood function handles for the function value, gradient and hessian. 
+    Return the negative log-likelihood function handles for the function value, gradient and hessian. 
 
 The `likelihood` method returns the object passed directly from `RTMB::MakeADFun`. Having the raw functon handlers enables the user to choose their own optimizer, modify the likelihood calculations, or combine likelihoods from multiple time-series.
 
 <!-- Estimation Methods -->
 # Estimation Methods
+
+State ($x_t$) and parameter ($\theta$) inference is based on maximum-likelihood estimation, using Gaussian approximations (either using recursive Kalman filtering or simultaneous Laplace-approximation based smoothing). The maximum likelihood optimization procedure is improved by the use of automatic differentiation made available via the *RTMB* package due to [Kristensen et. al (2016)](https://www.jstatsoft.org/article/view/v070i05). 
+
 The following state reconstruction algorithms are currently available:
 
 1. The Linear Kalman Filter, `lkf`.
@@ -150,7 +169,7 @@ enter.your.path <- "/Library/Frameworks/R.framework/Versions/4.5-arm64/Resources
 unlink(enter.your.path, recursive = TRUE)
 ```
 
-## Documentation
+# Documentation
 
 You can access the documentation for all methods with
 ```{r, eval=FALSE}
@@ -161,7 +180,8 @@ You can also visit the package [webpage](https://phillipbvetter.github.io/ctsmTM
 
 The methods documentation is also available on the [package homepage](https://phillipbvetter.github.io/ctsmTMB/reference/ctsmTMB.html).
 
-### Code Example - Inference in 1D Ornstein-Uhlenbeck Process
+<!-- ### Code Example - Inference in 1D Ornstein-Uhlenbeck Process -->
+# Example
 
 We consider estimating the parameters of the modified Ornstein-Uhlenbeck process
 

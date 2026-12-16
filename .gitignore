@@ -24,7 +24,7 @@ dev
 .claude
 CLAUDE.md
 .Rproj.user
-
+README.html
 /.quarto/
 **/*.quarto_ipynb
 .RData
