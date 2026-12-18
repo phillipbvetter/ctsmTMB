@@ -14,11 +14,17 @@ newModel <- function(){
 get.inference.algos <- function(type = c("all", "kalman", "laplace","kalman.ukf")) {
   type <- match.arg(type)
   algos <- list(
-    kalman  = c("lkf", "ekf", "ukf", "ukf.knudsen"),
+    # kalman  = c("lkf", "ekf", "ukf", "ukf.knudsen"),
+    kalman  = c("lkf", "ekf", "ukf"),
     laplace = c("laplace", "laplace.thygesen")
   )
-  algos[["kalman.ukf"]] = algos[["kalman"]][grep("^ukf", algos[["kalman"]])]
-  if (type == "all") unlist(algos, use.names = FALSE) else algos[[type]]
+  if (type == "all") {
+    unlist(algos, use.names = FALSE) 
+  } else if (type == "kalman.ukf") {
+    algos[["kalman"]][grep("^ukf", algos[["kalman"]])]
+  } else {
+    algos[[type]]
+  }
 }
 
 ###########################################################
