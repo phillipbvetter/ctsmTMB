@@ -1,17 +1,11 @@
 # Data
 # ------------------
-data(Ornstein2D)
-how.many.rows <- 50
-df <- Ornstein2D[1:how.many.rows,]
-# add missing data to check those kind of errors
-df[1,c("y1","y2")] <- NA
-df[2,"y1"] <- NA
-df[3,"y2"] <- NA
+df <- make_ornstein2d_50()
 
 # Load reference results
 # ------------------
-data(EstimateReferenceData)
-ed <- EstimateReferenceData
+load(test_path("data", "reference-data-estimate.rda"))
+ed <- ref
 
 tol <- 1e-6
 
@@ -23,7 +17,8 @@ strip_fit = function(fit) {
 }
 
 model <- create.Ornstein2D.model()
-methods = c("ekf", "lkf", "ukf", "laplace", "laplace.thygesen")
+methods <- get.inference.algos(type="all")
+arglist <- list(data = df, method=NULL, silent=TRUE, trace=0)
 
 testthat::test_that("Check estimate vs reference (ZOH)",{
   # Author only test
@@ -31,8 +26,9 @@ testthat::test_that("Check estimate vs reference (ZOH)",{
 
   # ZERO ORDER HOLD
   for (m in methods) {
-    fit      = model$estimate(df, method = m, silent = TRUE, trace=0)
-    testthat::expect_equal(strip_fit(fit), ed[[m]],tolerance=tol)
+    arglist$method <- m
+    fit <- do.call(model$estimate, arglist)
+    testthat::expect_equal(strip_fit(fit), ed[[m]], tolerance=tol)
   }
 
 })
@@ -42,8 +38,10 @@ testthat::test_that("Check estimate vs reference (FOH)",{
   testthat::skip_if_not(Sys.getenv("USER") == "pbrve", "Author test - skipping due to minor numerical inconsistencies across operating systems and versions")
 
   # FIRST ORDER HOLD
+  arglist$first.order.input.hold <- TRUE
   for (m in methods) {
-    fit      = model$estimate(df, method = m, silent = TRUE, trace=0, first.order.input.hold = TRUE)
+    arglist$method <- m
+    fit <- do.call(model$estimate, arglist)
     testthat::expect_equal(strip_fit(fit), ed[[paste0(m,"_foh")]], tolerance=tol)
   }
 })

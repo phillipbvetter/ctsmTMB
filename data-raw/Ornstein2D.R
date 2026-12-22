@@ -61,5 +61,10 @@ ggplot(data=Ornstein2D) +
   ctsmTMB:::getggplot2theme()
 
 # uncomment below to update
-usethis::proj_set("~/github/ctsmTMB")
-usethis::use_data(Ornstein2D, overwrite = TRUE)
+# usethis::proj_set("~/github/ctsmTMB")
+# usethis::use_data(Ornstein2D, overwrite = TRUE)
+
+# -----------------------------------------------------------------------
+# A 50-row test version of Ornstein2D with missing values is generated in
+# tests/testthat/helper-models.R (make_ornstein2d_50) - no longer shipped in data/.
+# -----------------------------------------------------------------------

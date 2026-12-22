@@ -67,23 +67,3 @@
 #' @docType data
 #' @keywords data
 "Ornstein2D"
-
-#' A list of outputs generated from calling the \code{filter}, \code{predict} and \code{simulate}
-#' method on the Ornstein2D data.
-#'
-#' @usage OutputReferenceData
-#'
-#' @name OutputReferenceData
-#' @docType data
-#' @keywords data
-"OutputReferenceData"
-
-#' A list of outputs generated from calling the \code{estimate} method with the state reconstruction methods
-#' 'ekf', 'lkf', 'ukf', 'laplace' and 'laplace.thygesen'.
-#'
-#' @usage EstimateReferenceData
-#'
-#' @name EstimateReferenceData
-#' @docType data
-#' @keywords data
-"EstimateReferenceData"

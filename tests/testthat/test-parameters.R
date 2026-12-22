@@ -1,4 +1,3 @@
-# devtools::load_all("~/github/ctsmTMB")
 data(Ornstein)
 df <- Ornstein[1:10,]
 df$z = df$y
@@ -32,20 +31,10 @@ model$setParameter(
 model$setInitialState(list(rep(1, 2), 0.656 * diag(2)))
 model$estimate(df, method = "ekf", silent = TRUE, trace = 0)
 
-# private <- model$getPrivate()
-# create_function_from_string_body <- function(fun.name, return.name, body.string, .envir=parent.frame()){
-#   func_string <- sprintf("%s <- function(stateVec, parVec, inputVec) { %s; return(%s) }", fun.name, body.string, return.name)
-#   func <- eval(parse(text = func_string), envir=.envir)
-#   return(NULL)
-# }
-# f__ = 0
-# create_function_from_string_body("f__", "ans", private$model$r.function.strings$f)
-# f__(1:2,1:2,1:2)
-
 ########################################################################
 # set_parameters: private$argument.parameters is always named with correct length
 ########################################################################
-testthat::test_that("set_parameters produces named private$argument.parameters with correct length", {
+testthat::test_that("test if set_parameters produces named private$argument.parameters with correct length", {
 
   prv = model$.__enclos_env__$private
   n   = length(prv$model$parameters)
