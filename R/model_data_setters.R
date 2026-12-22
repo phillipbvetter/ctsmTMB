@@ -1,22 +1,27 @@
 check_and_set_main_data <- function(data, self, private) {
 
-  bool = any(private$rebuild$data, !identical(private$old.data$entry.data, data))
-
   # This check only passes if the data is new or changed since last call
+  bool <- any(private$rebuild$data, !identical(private$old.data$entry.data, data))
   if (bool) {
-
-    if(!private$algo.settings$silent) message("Setting data...")
+    if (!private$algo.settings$silent) {
+      message("Setting data...")
+    }
 
     # Store the received data for rebuild comparisons
     private$old.data$entry.data <- data
 
     # Compute the new data
-    compute_data(data, self, private)
+    new.data <- compute_data(data, self, private)
+    # save data but only store necessary components
+    private$data <- new.data[c(private$names$obs, private$names$inputs)]
+    # data components as matrix
+    private$data.matrix <- as.matrix(private$data)
+    private$data.input.matrix <- private$data.matrix[,private$names$inputs]
+    private$data.obs.matrix <- private$data.matrix[,private$names$obs]
 
     # We must compute all data entries and rebuild AD
     flick_data_rebuild_switches("data", self, private)
   }
-
 }
 
 check_and_set_misc_data_and_arguments <- function(self, private, par.vec, k.ahead) {
@@ -89,19 +94,15 @@ compute_data <- function(data, self, private) {
   # data <- calculate_complex_observation_lefthandsides(data, self, private)
 
   # Convert entries to numeric
-  # Prevents Rcpp unexpected type errors: if the time column is integer and observations are all NA
+  # Prevents Rcpp unexpected type errors: e.g.
+  # data.frame(t=0:10, y=NA) will force NA_integer_ instead of numeric,
+  # and this throws an error on Rcpp
   if (!all(sapply(data, is.numeric))) {
     data[] <- lapply(data, as.numeric)
   }
   
-
-  # save data
-  # only store the obs.names, not the parsed data
-  # example: if we have obs eq log(y) ~ x with name log_y, then we store log_y, but not y itself.
-  private$data <- data[c(private$names$obs, private$names$inputs)]
-
   # Return
-  return(invisible(self))
+  return(data)
 }
 
 #######################################################

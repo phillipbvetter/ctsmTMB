@@ -402,10 +402,8 @@ with \code{mean} and \code{covariance} as provided.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ctsmTMB$setAdvancedSettings(
-  force.ad = TRUE,
   rtmb.tapeconfig = NULL,
   nllreport = FALSE,
-  sequential.update = FALSE,
   force.ad.on.input = FALSE
 )}
     \if{html}{\out{</div>}}
@@ -413,12 +411,8 @@ with \code{mean} and \code{covariance} as provided.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{force.ad}}{a boolean indicating whether to use state space functions that take advantage of the
-RTMB::AD(...,force=TRUE) hack which reduces compilation time call to MakeADFun by 20\%. This breaks
-some functionalities such as REPORT.}
       \item{\code{rtmb.tapeconfig}}{options to be passed to \link[RTMB]{TapeConfig}.}
       \item{\code{nllreport}}{a boolean to disable / enable REPORT quantities out of the likelihood function, such as states and residuals.}
-      \item{\code{sequential.update}}{use sequential update in EKF}
       \item{\code{force.ad.on.input}}{force-convert input matrix to AD representation.}
     }
     \if{html}{\out{</div>}}

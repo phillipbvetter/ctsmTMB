@@ -23,7 +23,7 @@ compile_rcpp_functions = function(self, private){
   # 1. The caching is automatically handled, so second call is much faster
   # 2. Prevents Rstudio from entering "Source Cpp" tab automatically (annoying for users)
   Rcpp::sourceCpp(code=paste(txt, collapse=" \n "))
-  private$model$rcpp_function_ptr <- get_sysfun_cpp_function_ptrs()
+  private$model$rcpp.fun.ptrs <- get_sysfun_cpp_function_ptrs()
 
   # return
   return(invisible(self))

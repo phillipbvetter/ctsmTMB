@@ -61,7 +61,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
     # Linear Kalman Filter
     if ( private$algo.settings$method == "lkf" )
       output <- lkf_filter_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -77,7 +77,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
     # Extended Kalman Filter
     if ( private$algo.settings$method == "ekf" )
       output <- ekf_filter_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -94,7 +94,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
     # Sarkka Unscented Kalman Filter
     if ( private$algo.settings$method == "ukf" )
       output <- ukf_filter_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -126,7 +126,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
 
     if ( private$algo.settings$method=="lkf" )
       output <- lkf_predict_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -143,7 +143,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
 
     if(private$algo.settings$method == "ekf")
       output <- ekf_predict_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -161,7 +161,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
 
     if (private$algo.settings$method == "ukf")
       output <- ukf_predict_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -196,7 +196,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
 
     if (private$algo.settings$method=="lkf")
       output <- lkf_simulate_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -218,7 +218,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
 
     if (private$algo.settings$method=="ekf")
       output <- ekf_simulate_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -241,7 +241,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
 
     if (private$algo.settings$method == "ukf")
       output <- ukf_simulate_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -278,7 +278,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
     # Linear Kalman Filter
     if ( private$algo.settings$method == "lkf" ) {
       output <- lkf_smooth_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -295,7 +295,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
     # Extended Kalman Filter
     if ( private$algo.settings$method == "ekf" ) {
       output <- ekf_smooth_rcpp(
-        private$model$rcpp_function_ptr,
+        private$model$rcpp.fun.ptrs,
         obsMat,
         inputMat,
         parVec,
@@ -314,7 +314,7 @@ filter_predict_simulate_smooth <- function(self, private, proc, n.sims=NULL) {
     if ( private$algo.settings$method == "ukf" ) {
       stop("UKF smoothing not yet implemented.")
       # output <- ukf_filter_rcpp(
-      #   private$model$rcpp_function_ptr,
+      #   private$model$rcpp.fun.ptrs,
       #   obsMat,
       #   inputMat,
       #   parVec,
@@ -414,7 +414,7 @@ create_return_filter <- function(self, private, laplace.residuals){
   # not
   # cov(y) = H %*% P %*% t(H) + V
   obs.noise <- FALSE
-  obs.calculate.helper <- function(mat) from_states_to_observations(private$model$rcpp_function_ptr,
+  obs.calculate.helper <- function(mat) from_states_to_observations(private$model$rcpp.fun.ptrs,
                                                                     mat,
                                                                     as.matrix(private$data[private$names$inputs]),
                                                                     private$algo.settings$argument.parameters,
@@ -485,7 +485,7 @@ create_return_smoother <- function(self, private, laplace.residuals){
     # Observations
     obs.noise <- FALSE
     observations <- from_states_to_observations_no_state_cross_covariances(
-      private$model$rcpp_function_ptr,
+      private$model$rcpp.fun.ptrs,
       cbind(temp.states, temp.sd^2),
       as.matrix(private$data[private$names$inputs]),
       private$algo.settings$argument.parameters,
@@ -531,7 +531,7 @@ create_return_smoother <- function(self, private, laplace.residuals){
     # not
     # cov(y) = H %*% P %*% t(H) + V
     obs.noise <- FALSE
-    observations <- from_states_to_observations(private$model$rcpp_function_ptr,
+    observations <- from_states_to_observations(private$model$rcpp.fun.ptrs,
                                                 rep$smoothMat,
                                                 as.matrix(private$data[private$names$inputs]),
                                                 private$algo.settings$argument.parameters,
@@ -621,7 +621,7 @@ create_return_prediction <- function(reported.dispersion.type, return.k.ahead, s
 
   ##### OBS #####
   obs.predmat <- calculate_prediction_observations(predmat,
-                                                   private$model$rcpp_function_ptr,
+                                                   private$model$rcpp.fun.ptrs,
                                                    as.matrix(private$data[private$names$inputs]),
                                                    private$algo.settings$argument.parameters,
                                                    private$dims$states,
@@ -686,7 +686,7 @@ create_return_simulation <- function(return.k.ahead, n.sims, self, private){
   # First we must calculate the simulated observation trajectories
   simulation.raw.obs <- calculate_simulation_observations(
     private$results$simulation.raw,
-    private$model$rcpp_function_ptr,
+    private$model$rcpp.fun.ptrs,
     t(as.matrix(private$data[private$names$inputs])),
     private$algo.settings$argument.parameters,
     private$dims$states,

@@ -33,3 +33,25 @@ hat2pow <- function(x) {
   
   return(x)
 }
+
+# Configure the RTMB ad tape
+configure_ad_tape <- function(context, self, private){
+
+  if (context=="RTMB"){
+    if(is.null(private$algo.settings$advanced.settings$rtmb.tapeconfig)){
+      # Default settings
+      # atomic: disabling yields 7x optimization speed for kalman filters
+      x <- list(atomic="disable", comparison="NA", vectorize="NA")
+      do.call(RTMB::TapeConfig, x)
+    } else {
+      # User-provided settings
+      x <- as.list(private$algo.settings$advanced.settings$rtmb.tapeconfig)
+      nams <- names(formals(RTMB::TapeConfig))
+      arg.names <- nams[nams %in% names(x)]
+      x <- x[arg.names]
+      do.call(RTMB::TapeConfig, x)
+    }
+  }
+
+  return(invisible(self))
+}

@@ -43,7 +43,7 @@ construct.initial.state.estimators <- function(self, private){
   arglist <- list(rep(1,n.states),rep(1,n.pars),rep(1,n.inputs))
   f <- RTMB::MakeTape(function(z) sum(do.call(funs$f,z)^2), arglist)
   # Silences warnings when the newton optimizer fails on the arglist test input vector
-  try_withWarningRecovery(stationary.state <- f$newton(seq_len(n.states), grad_tol = 1e-20))
+  try_with_warning_recovery(stationary.state <- f$newton(seq_len(n.states), grad_tol = 1e-20))
 
   # Covariance stationary solver
   stationary.covariance <- function(A, G) {
@@ -103,34 +103,25 @@ create_model_funs <- function(self, private){
 
 create_rcpp_model_funs <- function(self, private){
 
-  fun.args <-"const Eigen::VectorXd& stateVec, const Eigen::VectorXd& parVec, const Eigen::VectorXd& inputVec"
-
-  as.vec.fun.string <- function(name,body){
-    head <- "Eigen::VectorXd"
-    paste(sprintf("%s %s(%s){%s;return(ans);}",head,name,fun.args,body), collapse="")
-  }
-  as.mat.fun.string <- function(name,body){
-    head <- "Eigen::MatrixXd"
-    paste(sprintf("%s %s(%s){%s;return(ans);}",head,name,fun.args,body), collapse="")
-  }
-  as.array.fun.string <- function(name,body){
-    head <- "Eigen::ArrayXd"
+  fun.args <- paste("const Eigen::VectorXd&",c("x","p","u"),collapse=", ")
+  as.fun.string <- function(type,name,body){
+    head <- paste0("Eigen::",type,"Xd")
     paste(sprintf("%s %s(%s){%s;return(ans);}",head,name,fun.args,body), collapse="")
   }
 
   fun.strs <- create.rcpp.state.space.string.bodies(self, private)
-  fun.list <- list(
+    fun.list <- list(
     # vectors
-    f_const = as.vec.fun.string("f_const", fun.strs$f),
-    h_const = as.vec.fun.string("h_const", fun.strs$h),
+    f_const = as.fun.string("Vector","f_const", fun.strs$f),
+    h_const = as.fun.string("Vector", "h_const", fun.strs$h),
     # matrices
-    dfdx_const = as.mat.fun.string("dfdx_const", fun.strs$dfdx),
-    g_const = as.mat.fun.string("g_const", fun.strs$g),
-    dhdx_const = as.mat.fun.string("dhdx_const", fun.strs$dhdx),
-    hvar_const = as.mat.fun.string("hvar_const", fun.strs$hvar),
-    dfdu_const = as.mat.fun.string("dfdu_const", fun.strs$dfdu),
+    dfdx_const = as.fun.string("Matrix","dfdx_const", fun.strs$dfdx),
+    g_const = as.fun.string("Matrix","g_const", fun.strs$g),
+    dhdx_const = as.fun.string("Matrix","dhdx_const", fun.strs$dhdx),
+    hvar_const = as.fun.string("Matrix","hvar_const", fun.strs$hvar),
+    dfdu_const = as.fun.string("Matrix","dfdu_const", fun.strs$dfdu),
     # arrays 
-    hvar_array_const = as.array.fun.string("hvar_array_const", fun.strs$hvar_array)
+    hvar_array_const = as.fun.string("Array","hvar_array_const", fun.strs$hvar_array)
   )
   private$model$rcpp.function.strings <- fun.list
 
@@ -152,11 +143,12 @@ create.rcpp.state.space.string.bodies = function(self, private){
     setNames(calls, names)
   }
   substition.list <- c(
-    create.substitution.list(private$names$obs, "obsVec"),
-    create.substitution.list(private$names$parameters, "parVec"),
-    create.substitution.list(private$names$states, "stateVec"),
-    create.substitution.list(private$names$inputs, "inputVec")
+    create.substitution.list(private$names$obs, "y"),
+    create.substitution.list(private$names$parameters, "p"),
+    create.substitution.list(private$names$states, "x"),
+    create.substitution.list(private$names$inputs, "u")
   )
+  fun.strings.list <- list()
 
   # helpers
   ##################################################
@@ -193,7 +185,7 @@ create.rcpp.state.space.string.bodies = function(self, private){
 
   # drift
   f.terms <- vapply(seq_len(n.states), function(i) to_term(private$model$diff.terms[[i]]$dt), "")
-  private$model$rcpp.state.space.fun.strings$f <- vec_body(f.terms)
+  fun.strings.list$f <- vec_body(f.terms)
 
 
   # drift jacobian
@@ -203,7 +195,7 @@ create.rcpp.state.space.string.bodies = function(self, private){
       dfdx.terms[i,j] <- to_term(private$model$diff.terms.drift[[i]][[j]])
     }
   }
-  private$model$rcpp.state.space.fun.strings$dfdx <- mat_body(dfdx.terms)
+  fun.strings.list$dfdx <- mat_body(dfdx.terms)
 
   # diffusion
   g.terms <- matrix("0", n.states, n.diffusions)
@@ -212,11 +204,11 @@ create.rcpp.state.space.string.bodies = function(self, private){
       g.terms[i,j] <- to_term(private$model$diff.terms[[i]][[j+1]])
     }
   }
-  private$model$rcpp.state.space.fun.strings$g <- mat_body(g.terms)
+  fun.strings.list$g <- mat_body(g.terms)
 
   # observation
   h.terms <- vapply(seq_len(n.obs), function(i) to_term(private$model$obs.eqs.trans[[i]]$rhs), "")
-  private$model$rcpp.state.space.fun.strings$h <- vec_body(h.terms)
+  fun.strings.list$h <- vec_body(h.terms)
 
   # observation jacobian
   dhdx.terms <- matrix("0", n.obs, n.states)
@@ -225,14 +217,14 @@ create.rcpp.state.space.string.bodies = function(self, private){
       dhdx.terms[i,j] <- to_term(private$model$diff.terms.obs[[i]][[j]])
     }
   }
-  private$model$rcpp.state.space.fun.strings$dhdx <- mat_body(dhdx.terms)
+  fun.strings.list$dhdx <- mat_body(dhdx.terms)
 
   # observation variance
   hvar.terms <- vapply(seq_len(n.obs), function(i) to_term(private$model$obs.var.trans[[i]]$rhs), "")
   hvar.mat.terms <- matrix("0", n.obs, n.obs)
   diag(hvar.mat.terms) <- hvar.terms
-  private$model$rcpp.state.space.fun.strings$hvar <- mat_body(hvar.mat.terms)
-  private$model$rcpp.state.space.fun.strings$hvar_array <- vec_as_array_body(hvar.terms)
+  fun.strings.list$hvar <- mat_body(hvar.mat.terms)
+  fun.strings.list$hvar_array <- vec_as_array_body(hvar.terms)
 
   # input matrix (Linear Kalman Filter)
   # derivative w.r.t inputs (for linear kalman filter)
@@ -259,10 +251,10 @@ create.rcpp.state.space.string.bodies = function(self, private){
       dfdu.terms[i,j+1] <- to_term(tempterm)
     }
   }
-  private$model$rcpp.state.space.fun.strings$dfdu <- mat_body(dfdu.terms)
+  fun.strings.list$dfdu <- mat_body(dfdu.terms)
 
   # return
-  return(private$model$rcpp.state.space.fun.strings)
+  return(fun.strings.list)
 }
 
 
@@ -287,6 +279,7 @@ create.state.space.string.bodies = function(self, private){
     create.substitution.list(private$names$states, "x"),
     create.substitution.list(private$names$inputs, "u")
   )
+  fun.strings.list <- list()
 
   # helpers
   ##################################################
@@ -323,7 +316,7 @@ create.state.space.string.bodies = function(self, private){
 
   # drift
   f.terms <- vapply(seq_len(n.states), function(i) to_term(private$model$diff.terms[[i]]$dt), "")
-  private$model$state.space.fun.strings$f <- vec_body(f.terms)
+  fun.strings.list$f <- vec_body(f.terms)
 
   # drift jacobian
   dfdx.terms <- matrix("0", n.states, n.states)
@@ -332,7 +325,7 @@ create.state.space.string.bodies = function(self, private){
       dfdx.terms[i,j] <- to_term(private$model$diff.terms.drift[[i]][[j]])
     }
   }
-  private$model$state.space.fun.strings$dfdx <- mat_body(dfdx.terms)
+  fun.strings.list$dfdx <- mat_body(dfdx.terms)
 
   # diffusion
   g.terms <- matrix("0", n.states, n.diffusions)
@@ -341,11 +334,11 @@ create.state.space.string.bodies = function(self, private){
       g.terms[i,j] <- to_term(private$model$diff.terms[[i]][[j+1]])
     }
   }
-  private$model$state.space.fun.strings$g <- mat_body(g.terms)
+  fun.strings.list$g <- mat_body(g.terms)
 
   # observation
   h.terms <- vapply(seq_len(n.obs), function(i) to_term(private$model$obs.eqs.trans[[i]]$rhs), "")
-  private$model$state.space.fun.strings$h <- vec_body(h.terms)
+  fun.strings.list$h <- vec_body(h.terms)
 
   # observation jacobian
   dhdx.terms <- matrix("0", n.obs, n.states)
@@ -354,15 +347,14 @@ create.state.space.string.bodies = function(self, private){
       dhdx.terms[i,j] <- to_term(private$model$diff.terms.obs[[i]][[j]])
     }
   }
-  private$model$state.space.fun.strings$dhdx <- mat_body(dhdx.terms)
+  fun.strings.list$dhdx <- mat_body(dhdx.terms)
 
   # observation variance (vector and diagonal matrix form)
   hvar.terms <- vapply(seq_len(n.obs), function(i) to_term(private$model$obs.var.trans[[i]]$rhs), "")
-  private$model$state.space.fun.strings$hvar <- vec_body(hvar.terms)
-
   hvar.mat.terms <- matrix("0", n.obs, n.obs)
   diag(hvar.mat.terms) <- hvar.terms
-  private$model$state.space.fun.strings$hvar_matrix <- mat_body(hvar.mat.terms)
+  fun.strings.list$hvar <- vec_body(hvar.terms)
+  fun.strings.list$hvar_matrix <- mat_body(hvar.mat.terms)
 
   # derivative w.r.t inputs (for linear kalman filter)
   # B in dX = (A*X + B*U) dt + G dW with U = [1, u1(t), u2(t), ...]
@@ -388,29 +380,8 @@ create.state.space.string.bodies = function(self, private){
       dfdu.terms[i,j+1] <- to_term(tempterm)
     }
   }
-  private$model$state.space.fun.strings$dfdu <- mat_body(dfdu.terms)
+  fun.strings.list$dfdu <- mat_body(dfdu.terms)
 
   # return
-  return(private$model$state.space.fun.strings)
-}
-
-configure_ad_tape <- function(context, self, private){
-
-  if (context=="RTMB"){
-    if(is.null(private$algo.settings$advanced.settings$rtmb.tapeconfig)){
-      # Default settings
-      # atomic: disabling yields 7x optimization speed
-      x <- list(atomic="disable", comparison="NA", vectorize="NA")
-      do.call(RTMB::TapeConfig, x)
-    } else {
-      # User-provided settings
-      x <- as.list(private$algo.settings$advanced.settings$rtmb.tapeconfig)
-      nams <- names(formals(RTMB::TapeConfig))
-      arg.names <- nams[nams %in% names(x)]
-      x <- x[arg.names]
-      do.call(RTMB::TapeConfig, x)
-    }
-  }
-
-  return(invisible(self))
+  return(fun.strings.list)
 }

@@ -64,7 +64,7 @@ model <- newModel()
 model$addSystem(dx ~ -lambda * x * dt + sigma_x * dw)
 model$addObs(y ~ x)
 model$setVariance(y ~ sigma_y^2)
-model$setInitialState(list(1,1e-1*diag(1)))
+model$setInitialState(x0=1, p0=1e-2*diag(1))
 model$setParameter(
   lambda = c(1, 0, 100),
   sigma_x = c(1e-1, 0, 5),
@@ -306,8 +306,7 @@ model$setParameter(
 )
 
 # Set initial state mean and covariance
-initial.state <- list(x0=3, p0=0.01*diag(1))
-model$setInitialState(initial.state)
+model$setInitialState(x0=3, p0=1e-2*diag(1))
 
 ############################################################
 # Simulate observations

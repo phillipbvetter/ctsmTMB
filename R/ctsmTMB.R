@@ -41,6 +41,9 @@ ctsmTMB = R6::R6Class(
 
       # data, nll, opt
       private$data = NULL
+      private$data.matrix = NULL
+      private$data.input.matrix = NULL
+      private$data.obs.matrix = NULL
       private$nll = NULL
 
       # fields for AD rebuilding
@@ -73,13 +76,9 @@ ctsmTMB = R6::R6Class(
         diff.terms.drift = NULL,
         fixed.pars             = list(),
         free.pars              = list(),
-        rtmb.function.strings.indexed2 = NULL,
-        r.function.strings     = NULL,
+        rcpp.fun.ptrs      = NULL,
         rcpp.function.strings  = NULL,
-        rcpp_function_ptr      = NULL,
-        state.space.fun.strings = NULL,
-        state.space.funs = NULL,
-        rcpp.state.space.fun.strings = list()
+        state.space.funs = NULL
       )
 
       # model fields - names
@@ -815,30 +814,13 @@ ctsmTMB = R6::R6Class(
     #' function by  evaluating the fixed effects parameters in a multivariate Gaussian
     #' with \code{mean} and \code{covariance} as provided.
     #'
-    #' @param force.ad a boolean indicating whether to use state space functions that take advantage of the
-    #' RTMB::AD(...,force=TRUE) hack which reduces compilation time call to MakeADFun by 20%. This breaks
-    #' some functionalities such as REPORT.
     #' @param nllreport a boolean to disable / enable REPORT quantities out of the likelihood function, such as states and residuals.
     #' @param rtmb.tapeconfig options to be passed to \link[RTMB]{TapeConfig}.
-    #' @param sequential.update use sequential update in EKF
     #' @param force.ad.on.input force-convert input matrix to AD representation.
-    setAdvancedSettings = function(force.ad = TRUE,
-                                   rtmb.tapeconfig = NULL,
+    setAdvancedSettings = function(rtmb.tapeconfig = NULL,
                                    nllreport=FALSE,
-                                   sequential.update=FALSE,
                                    force.ad.on.input = FALSE
                                    ) {
-
-      if (nllreport) {
-        # We must disable force.ad since it breaks RTMB::REPORT.
-        if(force.ad) force.ad <- FALSE
-      }
-
-      # force AD mechanism
-      if(!identical(private$algo.settings$advanced.settings$forceAD, force.ad)){
-        private$rebuild$ad <- TRUE
-      }
-      private$algo.settings$advanced.settings$forceAD <- force.ad
 
       # force AD mechanism
       if(!identical(private$algo.settings$advanced.settings$force.ad.on.input, force.ad.on.input)){
@@ -857,15 +839,6 @@ ctsmTMB = R6::R6Class(
         private$rebuild$ad <- TRUE
       }
       private$algo.settings$advanced.settings$rtmb.tapeconfig <- rtmb.tapeconfig
-
-      # sequential update
-      if(!identical(private$algo.settings$advanced.settings$sequential.update, sequential.update)){
-        private$rebuild$ad <- TRUE
-      }
-      private$algo.settings$advanced.settings$sequential.update <- sequential.update
-
-
-
 
       # Return
       return(invisible(self))
@@ -1733,6 +1706,9 @@ ctsmTMB = R6::R6Class(
 
     # data, nll, sdr
     data = NULL,
+    data.matrix = NULL,
+    data.input.matrix = NULL,
+    data.obs.matrix = NULL,
     nll = NULL,
     sdr = NULL,
 
