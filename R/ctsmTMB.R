@@ -17,11 +17,7 @@ ctsmTMB = R6::R6Class(
   classname = "ctsmTMB",
 
   ################################################################################################################################################
-  ################################################################################################################################################
-  ################################################################################################################################################
   # Public Methods
-  ################################################################################################################################################
-  ################################################################################################################################################
   ################################################################################################################################################
 
   public = list(
@@ -46,17 +42,9 @@ ctsmTMB = R6::R6Class(
       private$data.obs.matrix = NULL
       private$nll = NULL
 
-      # fields for AD rebuilding
-      private$rebuild = list(
-        model = TRUE, 
-        ad = TRUE, 
-        data = TRUE, 
-        ode.timestep=TRUE, 
-        sim.timestep=TRUE
-      )
-      
-      # field of storing data from the previous call
-      private$old.data = list()
+      # fields for signature-based rebuilding
+      private$signatures <- list(model = NULL, data = NULL, ad.graph = NULL)
+      private$versions <- list(model = 1L)
 
       # model fields
       private$model = list(
@@ -116,10 +104,9 @@ ctsmTMB = R6::R6Class(
         ode.solver                  = NULL,
         estimate.initial            = c(FALSE, FALSE),
         map                         = NULL,
-        advanced.settings           = list(forceAD = TRUE,
-                                           rtmb.tapeconfig = NULL,
+        advanced.settings           = list(
+          rtmb.tapeconfig = NULL,
                                            nllreport=FALSE,
-                                           sequential.update=FALSE,
                                            force.ad.on.input=FALSE
                                            ),
         train.against.full.prediction = FALSE,
@@ -227,10 +214,6 @@ ctsmTMB = R6::R6Class(
     #' over the data, rather than 1-step predictions
     setTrainingMethod = function(full.prediction){
 
-      if(private$algo.settings$train.against.full.prediction != full.prediction){
-        private$rebuild$ad = TRUE
-      }
-
       private$algo.settings$train.against.full.prediction <- full.prediction
 
       return(invisible(self))
@@ -250,11 +233,10 @@ ctsmTMB = R6::R6Class(
     #' multiple equations at once.
     addSystem = function(form,...) {
 
-      # adding a state triggers a model rebuild
-      private$rebuild$model <- TRUE
-
       # store each provided formula
       lapply(c(form,...), function(form) {
+        
+        environment(form) <- globalenv()
 
         # Check if the system equation is valid
         result = check_system_eqs(form, self, private)
@@ -310,15 +292,16 @@ ctsmTMB = R6::R6Class(
         }
       }
 
-      # trigger a rebuild
-      private$rebuild$model <- TRUE
-
       # attach observation names to the each formula in list
-      formlist = lapply(c(form,...), function(form) list(form=form))
+      formlist = lapply(c(form,...), function(form) {
+        environment(form) <- globalenv()
+        list(form=form)
+      })
       for(i in seq_along(formlist)){formlist[[i]]$name = obsnames[i]}
 
       # store each provided formula
       lapply(formlist, function(forms) {
+
         # Check if the equation is valid
         result = check_observation_eqs(forms, self, private)
 
@@ -344,7 +327,7 @@ ctsmTMB = R6::R6Class(
       private$dims$observations = length(private$model$obs.eqs)
 
       return(invisible(self))
-    },
+      },
 
     ########################################################################
     # ADD OBSERVATION VARIANCES
@@ -366,11 +349,11 @@ ctsmTMB = R6::R6Class(
     #'
     setVariance = function(form,...) {
 
-      # trigger a rebuild
-      private$rebuild$model <- TRUE
-
       # store each provided formula
       lapply(c(form,...), function(form) {
+
+        environment(form) <- globalenv()
+
         # Check if the equation is valid
         result = check_observation_variance_eqs(form, self, private)
 
@@ -481,19 +464,6 @@ ctsmTMB = R6::R6Class(
           if (all(is.na(par.entry[c("lower","upper")]))){
             # FIXED PARAMETER
 
-            # if this is a new fixed parameter than recompile ad
-            if(is.null(private$model$fixed.pars[[par.name]])){
-              private$rebuild$ad <- TRUE
-            } else {
-              # if this is an existing fixed parameter but its value changed then also recompile ad
-              prev.value <- private$model$fixed.pars[[par.name]]$initial
-              new.value <- par.entry[["initial"]]
-              bool <- identical(prev.value, new.value)
-              if(!bool){
-                private$rebuild$ad <- TRUE
-              }
-            }
-
             # set the parameter values
             private$model$fixed.pars[[par.name]] = private$model$parameters[[par.name]]
             private$model$fixed.pars[[par.name]][["factor"]] = factor(NA)
@@ -503,11 +473,6 @@ ctsmTMB = R6::R6Class(
 
           } else {
             # FREE PARAMETER
-
-            # if the entry is new, then recompile the ad graph
-            if(is.null(private$model$free.pars[[par.name]])){
-              private$rebuild$ad <- TRUE
-            }
 
             # set the parameter
             private$model$free.pars[[par.name]] = private$model$parameters[[par.name]]
@@ -593,10 +558,9 @@ ctsmTMB = R6::R6Class(
     #' @param ... additional formulas
     setAlgebraics = function(form,...) {
 
-      # trigger a rebuild
-      private$rebuild$model <- TRUE
-
       lapply(c(form,...), function(form) {
+
+        environment(form) <- globalenv()
 
         # Check if the equation is valid
         result = check_algebraics(form, self, private)
@@ -673,9 +637,6 @@ ctsmTMB = R6::R6Class(
     #' @param transforms character vector - one of either "identity, "log", "logit", "sqrt-logit"
     #' @param states a vector of the state names for which the specified transformations should be applied to.
     setLamperti = function(transforms, states=NULL) {
-
-      # trigger a rebuild
-      private$rebuild$model <- TRUE
 
       # remove repeated entries
       states = unique(states)
@@ -823,21 +784,12 @@ ctsmTMB = R6::R6Class(
                                    ) {
 
       # force AD mechanism
-      if(!identical(private$algo.settings$advanced.settings$force.ad.on.input, force.ad.on.input)){
-        private$rebuild$ad <- TRUE
-      }
       private$algo.settings$advanced.settings$force.ad.on.input <- force.ad.on.input
 
       # report mechanism
-      if(!identical(private$algo.settings$advanced.settings$nllreport, nllreport)){
-        private$rebuild$ad <- TRUE
-      }
       private$algo.settings$advanced.settings$nllreport <- nllreport
 
       # TapeConfig for RTMB models
-      if(!identical(private$algo.settings$advanced.settings$rtmb.tapeconfig, rtmb.tapeconfig)){
-        private$rebuild$ad <- TRUE
-      }
       private$algo.settings$advanced.settings$rtmb.tapeconfig <- rtmb.tapeconfig
 
       # Return
@@ -1185,7 +1137,7 @@ ctsmTMB = R6::R6Class(
 
       # For the Laplace methods we need to construct the ad graph to perform the smoothing
       if (private$algo.settings$method %in% c("laplace","laplace.thygesen"))
-        create_ad_likelihood_fun(self, private)
+        build_ad_fun(self, private)
 
       # smooth
       filter_predict_simulate_smooth(self, private, "smooth", n.sims=NULL)
@@ -1280,7 +1232,7 @@ ctsmTMB = R6::R6Class(
       standard_procedure(args, proc, data, pars, k.ahead=NULL, self, private)
 
       # construct nll AD function
-      create_ad_likelihood_fun(self, private)
+      build_ad_fun(self, private)
 
       # estimate
       perform_estimation(self, private)
@@ -1391,7 +1343,7 @@ ctsmTMB = R6::R6Class(
       standard_procedure(args, proc, data, pars, k.ahead=NULL, self, private)
 
       # construct nll AD function
-      create_ad_likelihood_fun(self, private)
+      build_ad_fun(self, private)
 
       # return
       if(!silent) message("Finished!")
@@ -1697,9 +1649,9 @@ ctsmTMB = R6::R6Class(
     # options
     algo.settings = NULL,
     optim.settings = NULL,
-    # rebuild
-    rebuild = list(model = FALSE, ad = FALSE, data = FALSE),
-    old.data = list(),
+
+    signatures = list(model=NULL, data=NULL, ad.graph=NULL),
+    versions = list(model=1L),
 
     # lengths
     dims = NULL,
@@ -1888,7 +1840,6 @@ ctsmTMB = R6::R6Class(
     ########################################################################
     set_timestep = function(type, dt) {
 
-      # bool <- is.null(dt) || is.numeric(dt)
       bool <- is.numeric(dt)
       if (!bool) {
         stop("The timestep should be numeric.")
@@ -1914,82 +1865,6 @@ ctsmTMB = R6::R6Class(
       # return
       return(invisible(self))
     },
-
-    ########################################################################
-    # SET ODE SOLVER
-    ########################################################################
-    #       set_ode_solver = function(ode.solver){
-    #
-    #         if(any(private$algo.settings$method == c("lkf","laplace"))){
-    #           return(invisible(self))
-    #         }
-    #
-    #         if(private$algo.settings$method=="ekf"){
-    #           available.ode.solvers <- c("euler",
-    #                                      "rk4",
-    #                                      "lsoda",
-    #                                      "lsode",
-    #                                      "lsodes",
-    #                                      "lsodar",
-    #                                      "vode",
-    #                                      "daspk",
-    #                                      "ode23",
-    #                                      "ode45",
-    #                                      "radau",
-    #                                      "bdf",
-    #                                      "bdf_d",
-    #                                      "adams",
-    #                                      "impAdams",
-    #                                      "impAdams_d")
-    #         } else {
-    #           available.ode.solvers <- c("euler","rk4")
-    #         }
-    #
-    #         # is numeric
-    #         bool = ode.solver %in% available.ode.solvers
-    #         if(!bool){
-    #           stop("You must choose one of the following ode solvers:\n",
-    #                paste(available.ode.solvers,collase=" "))
-    #         }
-    #
-    #         # If using an RTMBode solver check if RTMBode is available
-    #         RTMBode.solvers <- c("lsoda",
-    #                              "lsode",
-    #                              "lsodes",
-    #                              "lsodar",
-    #                              "vode",
-    #                              "daspk",
-    #                              "ode23",
-    #                              "ode45",
-    #                              "radau",
-    #                              "bdf",
-    #                              "bdf_d",
-    #                              "adams",
-    #                              "impAdams",
-    #                              "impAdams_d")
-    #         bool = ode.solver %in% RTMBode.solvers
-    #         if(bool){
-    #           check.for.package <- requireNamespace("RTMBode", quietly=TRUE)
-    #           if(!check.for.package){
-    #             stop("The RTMBode package is not installed. Please install the package with:
-    #       install.packages('RTMBode', repos = c('https://kaskr.r-universe.dev', 'https://cloud.r-project.org'))
-    # or visit https://github.com/kaskr/RTMB for more information."
-    #             )
-    #           }
-    #         }
-    #
-    #
-    #         # set flag
-    #         private$algo.settings$ode.solver <- switch(ode.solver,
-    #                                      euler = 1,
-    #                                      rk4 = 2,
-    #                                      # otherwise
-    #                                      ode.solver
-    #         )
-    #
-    #         # return
-    #         return(invisible(self))
-    #       },
 
     ########################################################################
     # SET ODE SOLVER

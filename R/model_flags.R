@@ -1,10 +1,26 @@
+
 standard_procedure <- function(args, proc, data, par.vec, k.ahead, self, private){
 
   set_flags(proc, args, self, private)
-  build_model(self, private)
-  check_and_set_main_data(data, self, private)
-  check_and_set_misc_data_and_arguments(self, private, par.vec, k.ahead)
 
+  build_model(self, private)
+
+  build_data(data, self, private)
+  
+  set_aux_arguments(par.vec, k.ahead, self, private)
+
+}
+
+set_aux_arguments <- function(par.vec, k.ahead, self, private) {
+  if (private$procedure %in% c("filter", "smooth", "predict", "simulate")) {
+    set_parameters(par.vec, self, private)
+  }
+
+  if (private$procedure %in% c("predict", "simulate")) {
+    set_k_ahead(k.ahead, self, private)
+  }
+
+  return(invisible(self))
 }
 
 set_flags <- function(proc, args, self, private){

@@ -1,15 +1,29 @@
+signature_model <- function(self, private) {
+  list(
+    # model components
+    sys.eqs = private$model$sys.eqs,
+    obs.eqs = private$model$obs.eqs,
+    obs.var = private$model$obs.var,
+    # transformations
+    alg.eqs = private$model$alg.eqs,
+    lamperti = private$model$lamperti,
+    # variables
+    inputs = private$model$inputs,
+    parnames = private$names$parameters
+  )
+}
 
-# This function call all others in this script to check / build a model object
 build_model <- function(self, private) {
+  key <- "model"
 
-  # Check if model is already built else set rebuild flags
-  if(!private$rebuild$model)
-    return(invisible(self))
+  # Check model against old signature to check if any changes
+  new.sig <- signature_model(self, private)
+  old.sig <- private$signatures[[key]]
+  if (identical(new.sig, old.sig)) return(invisible(self))
 
-  if(!private$algo.settings$silent)
-    message("Creating model...")
+  # Create and compile new model
+  if (!private$algo.settings$silent) message("Creating model...")
 
-  # basic sanity checks (does not need transformed equations)
   basic_model_check(self, private)
 
   # build model equations, transformations, function strings...
@@ -24,12 +38,10 @@ build_model <- function(self, private) {
   create_rcpp_model_funs(self, private)
   compile_rcpp_functions(self, private)
 
-  # Build finalized - now disable rebuild flag
-  private$rebuild$model <- FALSE
-  private$rebuild$data <- TRUE
-  private$rebuild$ad <- TRUE
+  # bump model version
+  private$versions[[key]] <- private$versions[[key]] + 1L
+  private$signatures[[key]] <- new.sig
 
-  # return
   return(invisible(self))
 }
 
