@@ -385,3 +385,54 @@ create.state.space.string.bodies = function(self, private){
   # return
   return(fun.strings.list)
 }
+
+get_estimation_settings_and_data <- function(self, private) {
+
+  settings <- list(
+    first.order.hold = private$algo.settings$first.order.input.hold,
+    estimate.initial.state = private$algo.settings$estimate.initial
+  )
+
+  advanced.settings <- list(
+    nllreport = private$algo.settings$advanced.settings$nllreport,
+    force.ad.on.input = private$algo.settings$advanced.settings$force.ad.on.input
+  )
+
+  # Common data - canonical names match private$algo.settings
+  data <- list(
+    x = private$algo.settings$initial.state$x0,
+    P = private$algo.settings$initial.state$p0,
+    U = private$data.input.matrix,
+    Y = private$data.obs.matrix,
+    ode.stepsizes = private$algo.settings$ode.stepsizes,
+    ode.number.of.steps = private$algo.settings$ode.number.of.steps,
+    ode.number.of.steps.cumsum = private$algo.settings$ode.number.of.steps.cumsum
+  )
+
+  method <- private$algo.settings$method
+
+  # First-order-hold input increments (same formula in ekf, ukf, laplace, laplace.thygesen)
+  if (method %in% c("ekf", "ukf", "laplace", "laplace.thygesen")) {
+    data$dU <- with(
+      c(data, settings),
+      if (first.order.hold) rbind(diff(U) / ode.number.of.steps, 0) else array(0, dim = dim(U))
+    )
+  }
+
+  if (method == "lkf") {
+    data$dt <- with(data, diff(U[1:2, 1]))
+    data$U_aug <- with(data, cbind(1, U))
+    data$dU_aug <- with(
+      c(data, settings),
+      if (first.order.hold) rbind(diff(U_aug), 0) / dt else NULL
+    )
+  }
+
+  if (method %in% c("laplace", "laplace.thygesen")) {
+    data$M <- with(data, 1 * !is.na(Y))
+    data$Y0 <- with(data, { Y[is.na(Y)] <- 0; Y })
+    data$K <- with(data, unname(which(rowSums(M) > 0)))
+  }
+
+  return(named_list(settings, advanced.settings, data))
+}

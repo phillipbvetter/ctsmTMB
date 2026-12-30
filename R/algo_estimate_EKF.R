@@ -86,8 +86,8 @@ ekf.construct.data.updater.scalar <- function(self, private){
     do.call(cbind, lapply(funs[c("h","hvar","dhdx")], \(f) do.call(f,x)))
   }, list(numeric(n.states), numeric(n.pars), numeric(n.inputs)))
 
-  I0 <- diag(n.states)
   # Taped sequential EKF update
+  I0 <- diag(n.states)
   scalar.update.tape <- RTMB::MakeTape(function(z) {
     # Unpack list
     x <- z[[1]]
@@ -292,26 +292,7 @@ ekf.construct.data.updater <- function(self, private, scalar.or.joint=c("scalar"
 # ------------------------------------
 ekf.setup <- function(self, private){
 
-  settings <- list(
-    first.order.hold = private$algo.settings$first.order.input.hold,
-    estimate.initial.state = private$algo.settings$estimate.initial
-  )
-
-  advanced.settings <- list(
-    nllreport = private$algo.settings$advanced.settings$nllreport,
-    force.ad.on.input = private$algo.settings$advanced.settings$force.ad.on.input
-  )
-
-  data <- list(
-    x = private$algo.settings$initial.state$x0,
-    P = private$algo.settings$initial.state$p0,
-    U = as.matrix(private$data[private$names$inputs]),
-    Y = as.matrix(private$data[private$names$obs]),
-    ode.stepsizes = private$algo.settings$ode.stepsizes,
-    ode.number.of.steps = private$algo.settings$ode.number.of.steps
-  )
-  data$dU <- with(c(data,settings),
-                  if(first.order.hold) rbind(diff(U)/ode.number.of.steps,0) else array(0,dim=dim(U)))
+  data_list <- get_estimation_settings_and_data(self, private)
 
   algorithms <- list(
     time.update = ekf.construct.ode.integrator(self, private),
@@ -321,8 +302,7 @@ ekf.setup <- function(self, private){
     stationary.solver = construct.initial.state.estimators(self, private)
   )
 
-  # return
-  return(named_list(data,settings,advanced.settings,algorithms))
+  return(c(data_list, list(algorithms=algorithms)))
 }
 
 # likelihood constructor

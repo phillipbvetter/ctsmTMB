@@ -88,37 +88,7 @@ laplace.thygesen.construct.data.updater <- function(self, private){
 # ------------------------------------
 laplace.thygesen.setup <- function(self, private){
 
-  settings <- list(
-    first.order.hold = private$algo.settings$first.order.input.hold,
-    estimate.initial.state = private$algo.settings$estimate.initial
-  )
-
-  advanced.settings <- list(
-    nllreport = private$algo.settings$advanced.settings$nllreport,
-    force.ad.on.input = private$algo.settings$advanced.settings$force.ad.on.input
-  )
-
-  dims <- list(
-    n.pars = private$dims$pars,
-    n.obs = private$dims$observations,
-    n.diffusions = private$dims$diffusions,
-    n.dbs = nrow(private$algo.settings$tmb.initial.state) - 1
-  )
-
-  data <- list(
-    x = private$algo.settings$initial.state$x0,
-    P = private$algo.settings$initial.state$p0,
-    U = as.matrix(private$data[private$names$inputs]),
-    Y = as.matrix(private$data[private$names$obs]),
-    dts = private$algo.settings$ode.stepsizes,
-    nsteps = private$algo.settings$ode.number.of.steps,
-    nsteps.cumsum = private$algo.settings$ode.number.of.steps.cumsum
-  )
-  data$dU <- with(c(data,settings),
-                  if(first.order.hold) rbind(diff(U)/nsteps,0) else array(0,dim=dim(U)))
-  data$M <- with(data,1*!is.na(Y))
-  data$Y0 <- with(data, {Y[is.na(Y)]<-0;Y})
-  data$K <- with(data, unname(which(rowSums(M)>0)))
+  data_list <- get_estimation_settings_and_data(self, private)
 
   algorithms <- list(
     time.update = laplace.thygesen.construct.ode.integrator(self, private),
@@ -127,7 +97,7 @@ laplace.thygesen.setup <- function(self, private){
   )
 
   # return
-  return(named_list(dims, data,settings,advanced.settings,algorithms))
+  return(c(data_list, list(algorithms = algorithms)))
 }
 
 MakeADFun_Laplace_thygesen <- function(self, private){
@@ -135,7 +105,6 @@ MakeADFun_Laplace_thygesen <- function(self, private){
   # Settings
   configure_ad_tape("RTMB", self, private)
   setup <- laplace.thygesen.setup(self, private)
-  dims <- setup$dims
   data <- setup$data
   settings <- setup$settings
   advanced.settings <- setup$advanced.settings
@@ -153,10 +122,10 @@ MakeADFun_Laplace_thygesen <- function(self, private){
     # Convert random effects lists to matrices
     # (fixed effects are the first n.pars components, the brownian
     # increments dB the last component, and the states in between)
-    X <- do.call(cbind, p_fixed_and_random[(dims$n.pars+1):(length(p_fixed_and_random)-1)])
+    X <- do.call(cbind, p_fixed_and_random[(private$dims$pars+1):(length(p_fixed_and_random)-1)])
     dB <- p_fixed_and_random$dB
     # Convert fixed effects list to vector
-    p <- do.call(c, p_fixed_and_random[1:dims$n.pars])
+    p <- do.call(c, p_fixed_and_random[1:private$dims$pars])
 
     # Set likelihood to zero
     nll <- 0
@@ -183,15 +152,15 @@ MakeADFun_Laplace_thygesen <- function(self, private){
     nll <- nll - RTMB::dmvnorm(X[1,] - data$x, Sigma=data$P, log=TRUE)
     for(i in 1:(nrow(data$Y)-1)) {
       # time update
-      X0 <- X[data$nsteps.cumsum[i]:data$nsteps.cumsum[i+1] + 1, , drop=FALSE]
-      dB0 <- dB[(data$nsteps.cumsum[i]+1):data$nsteps.cumsum[i+1], , drop=FALSE]
-      nll0 <- algorithms$time.update(X0, p, data$U[i,], data$dU[i,], dB0, data$nsteps[i], data$dts[i])
+      X0 <- X[data$ode.number.of.steps.cumsum[i]:data$ode.number.of.steps.cumsum[i+1] + 1, , drop=FALSE]
+      dB0 <- dB[(data$ode.number.of.steps.cumsum[i]+1):data$ode.number.of.steps.cumsum[i+1], , drop=FALSE]
+      nll0 <- algorithms$time.update(X0, p, data$U[i,], data$dU[i,], dB0, data$ode.number.of.steps[i], data$ode.stepsizes[i])
       nll <- nll + nll0
     }
     # data update
     # Y = RTMB::OBS(Y)
     for(i in data$K){
-      nll0 <- algorithms$data.update(X[data$nsteps.cumsum[i]+1,,drop=FALSE],p,data$U[i,],data$Y0[i,],data$M[i,])
+      nll0 <- algorithms$data.update(X[data$ode.number.of.steps.cumsum[i]+1,,drop=FALSE],p,data$U[i,],data$Y0[i,],data$M[i,])
       nll <- nll + nll0
     }
 
@@ -209,7 +178,8 @@ MakeADFun_Laplace_thygesen <- function(self, private){
   ################################################
 
   # initial brownian increments (one row per discretization step)
-  dB <- matrix(0, nrow=dims$n.dbs, ncol=dims$n.diffusions)
+  n.dbs <- nrow(private$algo.settings$tmb.initial.state) - 1
+  dB <- matrix(0, nrow = n.dbs, ncol = private$dims$diffusions)
   parameters <- c(
     lapply(private$model$parameters, function(x) x$initial),
     private$algo.settings$tmb.initial.state,
